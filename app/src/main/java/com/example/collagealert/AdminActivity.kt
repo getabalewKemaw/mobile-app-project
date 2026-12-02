@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -30,6 +31,7 @@ class AdminActivity : AppCompatActivity() {
 
         checkAdminStatus()
         setupNavigation()
+        setupBackNavigation()
         requestNotificationPermission()
         startNotificationListener()
 
@@ -60,6 +62,18 @@ class AdminActivity : AppCompatActivity() {
                 else -> false
             }
         }
+    }
+
+    private fun setupBackNavigation() {
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (binding.adminBottomNavigation.selectedItemId != R.id.navigation_alerts) {
+                    binding.adminBottomNavigation.selectedItemId = R.id.navigation_alerts
+                } else {
+                    finish()
+                }
+            }
+        })
     }
 
     private fun replaceFragment(fragment: Fragment) {

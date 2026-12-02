@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -35,6 +36,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         setupNavigation()
+        setupBackNavigation()
         updateFCMToken()
         requestNotificationPermission()
         startNotificationListener()
@@ -66,6 +68,18 @@ class MainActivity : AppCompatActivity() {
                 else -> false
             }
         }
+    }
+
+    private fun setupBackNavigation() {
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (binding.bottomNavigation.selectedItemId != R.id.navigation_alerts) {
+                    binding.bottomNavigation.selectedItemId = R.id.navigation_alerts
+                } else {
+                    finish()
+                }
+            }
+        })
     }
 
     private fun replaceFragment(fragment: Fragment) {

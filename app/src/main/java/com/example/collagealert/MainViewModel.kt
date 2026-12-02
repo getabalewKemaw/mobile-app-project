@@ -86,7 +86,7 @@ class MainViewModel(
 
     fun markAlertAsUnread(alert: AlertData) {
         viewModelScope.launch(Dispatchers.IO) {
-            repository.update(alert.copy(isRead = false))
+            alertRepository.update(alert.copy(isRead = false))
         }
     }
 
@@ -105,7 +105,7 @@ class MainViewModel(
             val currentAlerts = _alerts.value
             if (!currentAlerts.isNullOrEmpty()) {
                 currentAlerts.forEach { alert ->
-                    repository.update(alert.copy(isRead = false))
+                    alertRepository.update(alert.copy(isRead = false))
                 }
             }
         }
