@@ -81,7 +81,7 @@ class SignUpActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            authViewModel.signUp(email, password, name, "student")
+            authViewModel.signUp(email, password, name)
         }
 
         binding.resendEmailButton.setOnClickListener {
