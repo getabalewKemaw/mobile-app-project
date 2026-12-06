@@ -221,7 +221,7 @@ class AlertsFragment : Fragment() {
     }
 
     private fun listenForCloudAlerts() {
-        database.child("notices").addChildEventListener(object : ChildEventListener {
+        database.child("announcements").addChildEventListener(object : ChildEventListener {
             override fun onChildAdded(snapshot: DataSnapshot, previousChildName: String?) {
                 snapshot.getValue(RealtimeAlert::class.java)?.let {
                     val data = it.toAlertData()

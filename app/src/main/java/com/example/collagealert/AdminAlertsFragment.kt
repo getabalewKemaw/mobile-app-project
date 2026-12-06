@@ -55,7 +55,7 @@ class AdminAlertsFragment : Fragment() {
     }
 
     private fun loadNotices() {
-        database.child("notices").orderByChild("timestamp")
+        database.child("announcements").orderByChild("timestamp")
             .addValueEventListener(object : ValueEventListener {
                 override fun onDataChange(snapshot: DataSnapshot) {
                     noticesList.clear()
@@ -81,7 +81,7 @@ class AdminAlertsFragment : Fragment() {
     }
 
     private fun deleteNotice(notice: RealtimeAlert) {
-        database.child("notices").child(notice.id).removeValue()
+        database.child("announcements").child(notice.id).removeValue()
             .addOnSuccessListener { Toast.makeText(requireContext(), "Notice deleted", Toast.LENGTH_SHORT).show() }
     }
 
@@ -131,10 +131,23 @@ class AdminAlertsFragment : Fragment() {
         binding.progressBar.visibility = View.VISIBLE
         binding.sendAlertButton.isEnabled = false
 
-        val alertId = database.child("notices").push().key ?: return
-        val alert = RealtimeAlert(alertId, title, message, type, priority, System.currentTimeMillis(), auth.currentUser?.uid ?: "", "Admin")
+        val alertId = database.child("announcements").push().key ?: return
+        val alert = RealtimeAlert(
+            id = alertId,
+            title = title,
+            message = message,
+            category = type,
+            type = type,
+            priority = priority,
+            timestamp = System.currentTimeMillis(),
+            author = "Admin",
+            createdBy = auth.currentUser?.uid ?: "",
+            createdByName = "Admin",
+            targetDepartment = "ALL",
+            targetAudience = "ALL"
+        )
 
-        database.child("notices").child(alertId).setValue(alert)
+        database.child("announcements").child(alertId).setValue(alert)
             .addOnSuccessListener {
                 NotificationHelper.broadcastNotice(title, message, alertId)
                 Toast.makeText(requireContext(), "✅ Alert Sent!", Toast.LENGTH_SHORT).show()
