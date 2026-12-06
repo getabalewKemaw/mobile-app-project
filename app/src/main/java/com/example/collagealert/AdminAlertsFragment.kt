@@ -4,9 +4,9 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.collagealert.databinding.FragmentAdminAlertsBinding
@@ -39,8 +39,23 @@ class AdminAlertsFragment : Fragment() {
         database = FirebaseDatabase.getInstance().reference
 
         setupRecyclerView()
+        setupDepartmentDropdown()
         setupClickListeners()
         loadNotices()
+    }
+
+    private fun setupDepartmentDropdown() {
+        val departments = arrayOf(
+            "ALL",
+            "Software Engineering",
+            "Computer Science",
+            "Data Science",
+            "Information Technology",
+            "Information Science"
+        )
+        val adapter = ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, departments)
+        binding.departmentAutoComplete.setAdapter(adapter)
+        binding.departmentAutoComplete.setText(departments[0], false)
     }
 
     private fun setupRecyclerView() {
@@ -128,6 +143,8 @@ class AdminAlertsFragment : Fragment() {
             else -> "LOW"
         }
 
+        val targetDept = binding.departmentAutoComplete.text.toString().trim().ifEmpty { "ALL" }
+
         binding.progressBar.visibility = View.VISIBLE
         binding.sendAlertButton.isEnabled = false
 
@@ -143,8 +160,8 @@ class AdminAlertsFragment : Fragment() {
             author = "Admin",
             createdBy = auth.currentUser?.uid ?: "",
             createdByName = "Admin",
-            targetDepartment = "ALL",
-            targetAudience = "ALL"
+            targetDepartment = targetDept,
+            targetAudience = targetDept
         )
 
         database.child("announcements").child(alertId).setValue(alert)

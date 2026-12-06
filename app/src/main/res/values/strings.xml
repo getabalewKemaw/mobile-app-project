@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">CollageAlert</string>
+    <string name="target_audience_label">Target Audience / Department</string>
+    <string name="select_department_hint">Select Department</string>
 </resources>
