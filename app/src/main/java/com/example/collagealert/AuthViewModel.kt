@@ -208,21 +208,37 @@ class AuthViewModel : ViewModel() {
     }
 
     fun updateUserName(newName: String) {
-        val uid = auth.currentUser?.uid ?: return
+        val currentUser = auth.currentUser ?: run {
+            _error.value = "Unauthorized: Session expired. Please log in again."
+            return
+        }
+        val cleanName = newName.trim()
+        if (cleanName.isEmpty()) {
+            _error.value = "Username cannot be empty."
+            return
+        }
         _isLoading.value = true
-        database.child(uid).child("name").setValue(newName)
+        // Only update the display name field under the authenticated user's UID to prevent role/profile tampering
+        database.child(currentUser.uid).child("name").setValue(cleanName)
             .addOnSuccessListener {
                 _isLoading.value = false
                 _updateSuccess.value = "Username updated successfully"
             }
-            .addOnFailureListener {
+            .addOnFailureListener { e ->
                 _isLoading.value = false
-                _error.value = "Failed to update username"
+                _error.value = "Failed to update username: ${e.message}"
             }
     }
 
     fun updatePassword(newPassword: String) {
-        val currentUser = auth.currentUser ?: return
+        val currentUser = auth.currentUser ?: run {
+            _error.value = "Unauthorized: Session expired. Please log in again."
+            return
+        }
+        if (newPassword.length < 6) {
+            _error.value = "New password must be at least 6 characters."
+            return
+        }
         _isLoading.value = true
         currentUser.updatePassword(newPassword)
             .addOnSuccessListener {
@@ -232,7 +248,7 @@ class AuthViewModel : ViewModel() {
             .addOnFailureListener { e ->
                 _isLoading.value = false
                 if (e is FirebaseAuthException && e.errorCode == "ERROR_REQUIRES_RECENT_LOGIN") {
-                    _error.value = "Security timeout. Please logout and login again."
+                    _error.value = "Security timeout: Re-authentication required. Please log out and log in again."
                 } else {
                     _error.value = "Failed to update password: ${e.message}"
                 }
