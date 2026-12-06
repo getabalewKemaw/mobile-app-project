@@ -9,6 +9,8 @@ import org.junit.Test
  * Unit test suite verifying security access rules, role assignments,
  * and permission boundaries for student and administrator accounts.
  */
+
+
 class SecurityRulesTest {
 
     private lateinit var studentUser: User
@@ -33,6 +35,7 @@ class SecurityRulesTest {
     /**
      * Test Scenario 1: Verify that authenticated student accounts CAN read announcements.
      */
+
     @Test
     fun student_can_read_announcements() {
         val canRead = evaluateReadPermission(path = "/announcements", user = studentUser)
@@ -42,6 +45,7 @@ class SecurityRulesTest {
     /**
      * Test Scenario 2: Verify that student accounts CANNOT write or delete items under /announcements or /notices.
      */
+
     @Test
     fun student_cannot_write_or_delete_announcements_or_notices() {
         val canWriteAnnouncements = evaluateWritePermission(path = "/announcements/announcement_1", user = studentUser)
@@ -54,6 +58,7 @@ class SecurityRulesTest {
     /**
      * Test Scenario 3: Verify that student accounts CANNOT write to /users/{uid}/role (role self-escalation).
      */
+
     @Test
     fun student_cannot_write_to_users_role() {
         val canModifyRole = evaluateRoleWritePermission(targetUid = studentUser.uid, user = studentUser)
@@ -63,6 +68,7 @@ class SecurityRulesTest {
     /**
      * Test Scenario 4: Verify that admin accounts CAN write and delete announcements under /announcements.
      */
+
     @Test
     fun admin_can_write_and_delete_announcements() {
         val canAdminWrite = evaluateWritePermission(path = "/announcements/announcement_1", user = adminUser)
