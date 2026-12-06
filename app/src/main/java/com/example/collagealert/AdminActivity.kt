@@ -86,7 +86,15 @@ class AdminActivity : AppCompatActivity() {
         val uid = auth.currentUser?.uid ?: return navigateToLogin()
         database.child("users").child(uid).child("role").get()
             .addOnSuccessListener { snapshot ->
-                if (snapshot.getValue(String::class.java) != "admin") {
+                val role = snapshot.getValue(String::class.java)
+                if (role != "admin") {
+                    AdminAccessHelper.showAccessDeniedDialog(this) {
+                        navigateToMain()
+                    }
+                }
+            }
+            .addOnFailureListener {
+                AdminAccessHelper.showAccessDeniedDialog(this) {
                     navigateToMain()
                 }
             }
