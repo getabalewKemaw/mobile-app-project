@@ -69,9 +69,12 @@ A real-time notification system for college students and administrators. Built w
 
 ## 📱 How to Use
 
-### Test Accounts
-- **Student**: `kidkinfe7@gmail.com` | `11223344`
-- **Admin**: `kidstekinfe21@gmail.com` | `12345678`
+### Demo Account Setup
+For local testing, create accounts through the app's Sign Up screen or set up demo users in Firebase Console:
+- **Student Demo**: `student@college.edu` *(Register via Sign Up or Firebase Auth)*
+- **Admin Demo**: `admin@college.edu` *(Grant `admin` role in Firebase Realtime Database at `/users/{uid}/role`)*
+
+> 🔒 **Security Note**: Plain-text passwords and credentials should never be checked into source control. Copy `.env.example` to configure local secrets.
 
 ## 🎯 Future Enhancements
 - 🏢 Department-specific alert channels.

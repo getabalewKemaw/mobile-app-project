@@ -1,6 +1,13 @@
 *.iml
 .gradle
 /local.properties
+local.properties
+.env
+*.env
+secrets.properties
+*.keystore
+*.jks
+
 /.idea/caches
 /.idea/libraries
 /.idea/modules.xml
@@ -12,7 +19,3 @@
 /captures
 .externalNativeBuild
 .cxx
-local.properties
-
-# Exclude markdown files
-*.md
