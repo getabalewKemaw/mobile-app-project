@@ -36,15 +36,11 @@ class AuthViewModel : ViewModel() {
     private val _needsEmailVerification = MutableLiveData<Boolean>()
     val needsEmailVerification: LiveData<Boolean> = _needsEmailVerification
 
-    private val ADMIN_EMAIL = "kidstekinfe21@gmail.com"
-
     fun checkExistingSession() {
         val currentUser = auth.currentUser ?: return
         _isLoading.value = true
         currentUser.reload().addOnCompleteListener {
-            val email = currentUser.email?.lowercase()?.trim()
-            val isAdmin = email == ADMIN_EMAIL.lowercase()
-            if (currentUser.isEmailVerified || isAdmin) {
+            if (currentUser.isEmailVerified) {
                 Log.d("AUTH", "Existing session found → fetching role")
                 _user.value = currentUser
                 fetchUserRole()
@@ -69,10 +65,9 @@ class AuthViewModel : ViewModel() {
 
                 if (firebaseUser != null) {
                     val userEmail = firebaseUser.email?.lowercase()?.trim()
-                    val isAdmin = userEmail == ADMIN_EMAIL.lowercase()
-                    Log.d("AUTH", "Login → email='$userEmail', isVerified=${firebaseUser.isEmailVerified}, isAdmin=$isAdmin")
+                    Log.d("AUTH", "Login → email='$userEmail', isVerified=${firebaseUser.isEmailVerified}")
 
-                    if (firebaseUser.isEmailVerified || isAdmin) {
+                    if (firebaseUser.isEmailVerified) {
                         _user.value = firebaseUser
                         delay(300)
                         fetchUserRole()
@@ -106,7 +101,7 @@ class AuthViewModel : ViewModel() {
         }
     }
 
-    fun signUp(email: String, password: String, name: String, role: String) {
+    fun signUp(email: String, password: String, name: String) {
         _isLoading.value = true
         _error.value = null
         _needsEmailVerification.value = false
@@ -117,8 +112,7 @@ class AuthViewModel : ViewModel() {
                 val result = auth.createUserWithEmailAndPassword(cleanedEmail, password).await()
                 val firebaseUser = result.user ?: throw Exception("User creation failed")
 
-                val finalRole = if (cleanedEmail.lowercase() == ADMIN_EMAIL.lowercase()) "admin" else role
-                val userData = User(uid = firebaseUser.uid, email = cleanedEmail, name = name, role = finalRole)
+                val userData = User(uid = firebaseUser.uid, email = cleanedEmail, name = name, role = "student")
                 database.child(firebaseUser.uid).setValue(userData).await()
 
                 firebaseUser.sendEmailVerification().await()
@@ -193,14 +187,6 @@ class AuthViewModel : ViewModel() {
         val email = currentUser.email?.lowercase()?.trim()
 
         Log.d("AUTH", "fetchUserRole → uid=$uid, email='$email'")
-
-        if (email == ADMIN_EMAIL.lowercase()) {
-            Log.d("AUTH", "✅ Admin email confirmed → role = admin")
-            _userRole.value = "admin"
-            _isLoading.value = false
-            database.child(uid).child("role").setValue("admin")
-            return
-        }
 
         database.child(uid).child("role").get()
             .addOnSuccessListener { snapshot ->
