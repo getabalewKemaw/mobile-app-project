@@ -15,7 +15,6 @@ import java.util.Locale
 class NoticeAdapter(
     private var notices: List<RealtimeAlert>,
     private var currentUserId: String = "",
-    private var isAdmin: Boolean = false,
     private val onDeleteClick: (RealtimeAlert) -> Unit,
     private val onLikeClick: ((RealtimeAlert) -> Unit)? = null,
     private val onDislikeClick: ((RealtimeAlert) -> Unit)? = null,
@@ -35,10 +34,9 @@ class NoticeAdapter(
 
     override fun getItemCount() = notices.size
 
-    fun updateData(newNotices: List<RealtimeAlert>, userId: String = currentUserId, admin: Boolean = isAdmin) {
+    fun updateData(newNotices: List<RealtimeAlert>, userId: String = currentUserId) {
         notices = newNotices
         currentUserId = userId
-        isAdmin = admin
         notifyDataSetChanged()
     }
 
@@ -102,7 +100,7 @@ class NoticeAdapter(
 
             authorTextView.text = if (notice.createdByName.isNotEmpty()) "By: ${notice.createdByName}" else "By: Anonymous"
 
-            deleteButton.visibility = if (isAdmin || notice.createdBy == currentUserId) View.VISIBLE else View.GONE
+            deleteButton.visibility = if (notice.createdBy == currentUserId) View.VISIBLE else View.GONE
 
             deleteButton.setOnClickListener {
                 onDeleteClick(notice)
