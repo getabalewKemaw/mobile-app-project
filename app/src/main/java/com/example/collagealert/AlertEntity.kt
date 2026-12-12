@@ -14,6 +14,8 @@ data class AlertEntity(
     val timestamp: Long,
     val isRead: Boolean,
     val createdBy: String,
+    val targetDepartment: String = "ALL",
+    val attachmentUrl: String = "",
     val isDeleted: Boolean = false
 ) {
     fun toAlertData(): AlertData {
@@ -21,11 +23,13 @@ data class AlertEntity(
             id = id,
             title = title,
             message = message,
-            type = AlertType.valueOf(type),
-            priority = Priority.valueOf(priority),
+            type = try { AlertType.valueOf(type) } catch (e: Exception) { AlertType.GENERAL },
+            priority = try { Priority.valueOf(priority) } catch (e: Exception) { Priority.NORMAL },
             timestamp = timestamp,
             isRead = isRead,
-            createdBy = createdBy
+            createdBy = createdBy,
+            targetDepartment = targetDepartment,
+            attachmentUrl = attachmentUrl
         )
     }
 
@@ -40,8 +44,14 @@ data class AlertEntity(
                 timestamp = alert.timestamp,
                 isRead = alert.isRead,
                 createdBy = alert.createdBy,
+                targetDepartment = alert.targetDepartment,
+                attachmentUrl = alert.attachmentUrl,
                 isDeleted = isDeleted
             )
+        }
+
+        fun fromRealtimeAlert(notice: RealtimeAlert, isRead: Boolean = false, isDeleted: Boolean = false): AlertEntity {
+            return fromAlertData(notice.toAlertData(isRead), isDeleted)
         }
     }
 }
