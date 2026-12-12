@@ -11,7 +11,34 @@ import com.google.firebase.database.FirebaseDatabase
 
 object NotificationHelper {
 
-    private const val CHANNEL_ID = "college_activity_channel"
+    const val CHANNEL_URGENT = "urgent_announcements_channel"
+    const val CHANNEL_GENERAL = "general_campus_news_channel"
+
+    fun createNotificationChannels(context: Context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+            val urgentChannel = NotificationChannel(
+                CHANNEL_URGENT,
+                "Urgent Announcements",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "High priority notifications for urgent campus alerts"
+                enableVibration(true)
+            }
+
+            val generalChannel = NotificationChannel(
+                CHANNEL_GENERAL,
+                "General Campus News",
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = "General notifications for campus activity and news"
+            }
+
+            notificationManager.createNotificationChannel(urgentChannel)
+            notificationManager.createNotificationChannel(generalChannel)
+        }
+    }
 
     fun sendNotification(toUid: String, type: String, title: String, message: String, relatedId: String = "") {
         val database = FirebaseDatabase.getInstance().reference
@@ -45,34 +72,50 @@ object NotificationHelper {
         database.child("global_notifications").child(globalNotifId).setValue(notification)
     }
 
-    fun showLocalNotification(context: Context, title: String, message: String) {
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+    fun showLocalNotification(
+        context: Context,
+        title: String,
+        message: String,
+        announcementId: String = "",
+        isUrgent: Boolean = false
+    ) {
+        createNotificationChannels(context)
+
+        val channelId = if (isUrgent) CHANNEL_URGENT else CHANNEL_GENERAL
+
+        val intent = if (announcementId.isNotBlank()) {
+            Intent(context, AnnouncementDetailActivity::class.java).apply {
+                putExtra("extra_alert_id", announcementId)
+                putExtra("extra_alert_title", title)
+                putExtra("extra_alert_message", message)
+                putExtra("extra_alert_type", if (isUrgent) "URGENT" else "GENERAL")
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+        } else {
+            Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
         }
+
         val pendingIntent = PendingIntent.getActivity(
-            context, 0, intent,
-            PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE
+            context,
+            if (announcementId.isNotBlank()) announcementId.hashCode() else System.currentTimeMillis().toInt(),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+        val priority = if (isUrgent) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT
+
+        val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(message)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setPriority(priority)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
 
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                "College Activity",
-                NotificationManager.IMPORTANCE_HIGH
-            )
-            notificationManager.createNotificationChannel(channel)
-        }
-
-        notificationManager.notify(System.currentTimeMillis().toInt(), builder.build())
+        val notificationId = if (announcementId.isNotBlank()) announcementId.hashCode() else System.currentTimeMillis().toInt()
+        notificationManager.notify(notificationId, builder.build())
     }
 }
