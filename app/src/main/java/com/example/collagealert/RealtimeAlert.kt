@@ -31,7 +31,7 @@ data class RealtimeAlert(
     val displayDepartment: String
         get() = if (targetDepartment.isNotBlank() && targetDepartment != "ALL") targetDepartment else targetAudience
 
-    fun toAlertData(): AlertData {
+    fun toAlertData(isRead: Boolean = false): AlertData {
         val cat = displayCategory
         return AlertData(
             id = id,
@@ -53,8 +53,10 @@ data class RealtimeAlert(
                 else -> Priority.NORMAL
             },
             timestamp = timestamp,
-            isRead = false,
-            createdBy = displayAuthor
+            isRead = isRead,
+            createdBy = displayAuthor,
+            targetDepartment = displayDepartment,
+            attachmentUrl = attachmentUrl
         )
     }
 }
