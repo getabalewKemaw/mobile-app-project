@@ -3,6 +3,8 @@ package com.example.collagealert
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -10,7 +12,6 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -32,6 +33,10 @@ class AlertsFragment : Fragment() {
     private lateinit var database: DatabaseReference
     private var userDepartment: String = "ALL"
 
+    private var searchQuery: String = ""
+    private var selectedCategory: AlertType? = null
+    private var selectedPriority: Priority? = null
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -49,11 +54,65 @@ class AlertsFragment : Fragment() {
 
         setupDatabase()
         setupRecyclerViews()
+        setupSearchAndFilterListeners()
         setupClickListeners()
         setupObservers()
         fetchUserDepartment()
         updateUIInfo()
         listenForCloudAlerts()
+    }
+
+    private fun setupSearchAndFilterListeners() {
+        // Search bar listener
+        binding.searchEditText.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                searchQuery = s?.toString()?.trim() ?: ""
+                applyFilters()
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
+
+        // Category chips filter
+        binding.categoryChipGroup.setOnCheckedStateChangeListener { _, checkedIds ->
+            val checkedId = checkedIds.firstOrNull()
+            selectedCategory = when (checkedId) {
+                R.id.chipExam -> AlertType.EXAM
+                R.id.chipSeminar -> AlertType.SEMINAR
+                R.id.chipHoliday -> AlertType.HOLIDAY
+                R.id.chipNotice -> AlertType.NOTICE
+                R.id.chipUrgent -> AlertType.URGENT
+                else -> null
+            }
+            applyFilters()
+        }
+
+        // Priority chips filter
+        binding.priorityChipGroup.setOnCheckedStateChangeListener { _, checkedIds ->
+            val checkedId = checkedIds.firstOrNull()
+            selectedPriority = when (checkedId) {
+                R.id.chipHigh -> Priority.HIGH
+                R.id.chipMedium -> Priority.MEDIUM
+                R.id.chipLow -> Priority.LOW
+                else -> null
+            }
+            applyFilters()
+        }
+    }
+
+    private fun applyFilters() {
+        val allAlerts = viewModel.alerts.value ?: emptyList()
+        val filtered = allAlerts.filter { alert ->
+            val matchesQuery = searchQuery.isBlank() ||
+                    alert.title.contains(searchQuery, ignoreCase = true) ||
+                    alert.message.contains(searchQuery, ignoreCase = true)
+
+            val matchesCategory = selectedCategory == null || alert.type == selectedCategory
+            val matchesPriority = selectedPriority == null || alert.priority == selectedPriority
+
+            matchesQuery && matchesCategory && matchesPriority
+        }
+        alertAdapter.updateData(filtered)
     }
 
     private fun fetchUserDepartment() {
@@ -96,32 +155,30 @@ class AlertsFragment : Fragment() {
     }
 
     private fun setupClickListeners() {
-        binding.themeToggle.setOnClickListener { toggleTheme() }
-
         binding.addReminderButton.setOnClickListener { showReminderDialog(null) }
 
         binding.examCard.setOnClickListener {
-            viewModel.addAlert(AlertType.EXAM, "Mid-term Exams", "Schedule published", Priority.HIGH, "Student")
+            binding.categoryChipGroup.check(R.id.chipExam)
         }
 
         binding.seminarCard.setOnClickListener {
-            viewModel.addAlert(AlertType.SEMINAR, "AI Guest Lecture", "Mr. Solomon from AAU", Priority.MEDIUM, "Student")
+            binding.categoryChipGroup.check(R.id.chipSeminar)
         }
 
         binding.holidayCard.setOnClickListener {
-            viewModel.addAlert(AlertType.HOLIDAY, "Easter Break", "Campus closed April 15-22", Priority.LOW, "Student")
+            binding.categoryChipGroup.check(R.id.chipHoliday)
         }
 
         binding.noticeCard.setOnClickListener {
-            viewModel.addAlert(AlertType.NOTICE, "Library Hours", "Extended hours during exams", Priority.NORMAL, "Student")
+            binding.categoryChipGroup.check(R.id.chipNotice)
         }
 
         binding.urgentCard.setOnClickListener {
-            viewModel.addAlert(AlertType.URGENT, "Campus Emergency", "Evacuation drill", Priority.HIGH, "Student")
+            binding.categoryChipGroup.check(R.id.chipUrgent)
         }
 
         binding.markReadCard.setOnClickListener {
-            viewModel.markLatestAsRead()
+            viewModel.markLatestAsRead(auth.currentUser?.uid)
             Toast.makeText(requireContext(), "Latest alert marked as read", Toast.LENGTH_SHORT).show()
         }
 
@@ -138,8 +195,8 @@ class AlertsFragment : Fragment() {
     }
 
     private fun setupObservers() {
-        viewModel.alerts.observe(viewLifecycleOwner) { alerts ->
-            alertAdapter.updateData(alerts)
+        viewModel.alerts.observe(viewLifecycleOwner) { _ ->
+            applyFilters()
         }
         
         viewModel.unreadCount.observe(viewLifecycleOwner) { count -> 
@@ -224,29 +281,42 @@ class AlertsFragment : Fragment() {
         }, currentCalendar.get(Calendar.YEAR), currentCalendar.get(Calendar.MONTH), currentCalendar.get(Calendar.DAY_OF_MONTH)).show()
     }
 
-    private fun toggleTheme() {
-        val mode = if (AppCompatDelegate.getDefaultNightMode() == AppCompatDelegate.MODE_NIGHT_YES) {
-            AppCompatDelegate.MODE_NIGHT_NO
-        } else {
-            AppCompatDelegate.MODE_NIGHT_YES
-        }
-        AppCompatDelegate.setDefaultNightMode(mode)
-    }
+    private val userReadMap = mutableMapOf<String, Boolean>()
+    private var readAlertsListener: ValueEventListener? = null
+    private var announcementsListener: ChildEventListener? = null
 
     private fun listenForCloudAlerts() {
-        database.child("announcements").addChildEventListener(object : ChildEventListener {
+        val uid = auth.currentUser?.uid ?: return
+
+        // 1. Listen for user's private read nodes (/users/{uid}/read_alerts)
+        val readAlertsRef = database.child("users").child(uid).child("read_alerts")
+        readAlertsListener = readAlertsRef.addValueEventListener(object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                userReadMap.clear()
+                for (child in snapshot.children) {
+                    val key = child.key ?: continue
+                    val isRead = child.getValue(Boolean::class.java) ?: true
+                    userReadMap[key] = isRead
+                }
+                viewModel.syncReadStatuses(userReadMap)
+            }
+            override fun onCancelled(error: DatabaseError) {}
+        })
+
+        // 2. Listen for announcements (/announcements) and cache into Room
+        announcementsListener = database.child("announcements").addChildEventListener(object : ChildEventListener {
             override fun onChildAdded(snapshot: DataSnapshot, previousChildName: String?) {
                 snapshot.getValue(RealtimeAlert::class.java)?.let { notice ->
-                    val target = notice.displayDepartment
-                    val matchesDepartment = target.equals("ALL", ignoreCase = true) ||
-                            target.equals(userDepartment, ignoreCase = true)
-                    if (matchesDepartment) {
-                        val data = notice.toAlertData()
-                        viewModel.addAlert(data.type, data.title, data.message, data.priority, data.createdBy, notice.timestamp, notice.id)
-                    }
+                    val isRead = userReadMap[notice.id] == true
+                    viewModel.saveCloudAnnouncement(notice, isRead, userDepartment)
                 }
             }
-            override fun onChildChanged(snapshot: DataSnapshot, p1: String?) {}
+            override fun onChildChanged(snapshot: DataSnapshot, p1: String?) {
+                snapshot.getValue(RealtimeAlert::class.java)?.let { notice ->
+                    val isRead = userReadMap[notice.id] == true
+                    viewModel.saveCloudAnnouncement(notice, isRead, userDepartment)
+                }
+            }
             override fun onChildRemoved(snapshot: DataSnapshot) {}
             override fun onChildMoved(snapshot: DataSnapshot, p1: String?) {}
             override fun onCancelled(error: DatabaseError) {}
@@ -261,33 +331,33 @@ class AlertsFragment : Fragment() {
     }
 
     private fun showAlertDetails(alert: AlertData) {
-        AlertDialog.Builder(requireContext())
-            .setTitle("${alert.typeEmoji} ${alert.title}")
-            .setMessage(alert.message)
-            .setPositiveButton("OK", null)
-            .show()
+        val uid = auth.currentUser?.uid
+        if (!alert.isRead) {
+            viewModel.markAlertAsRead(alert, uid)
+        }
+        AnnouncementDetailActivity.start(requireContext(), alert)
     }
 
     private fun showAlertOptions(alert: AlertData) {
-        val options = if (alert.isRead) {
-            arrayOf("Mark as Unread", "Delete")
-        } else {
-            arrayOf("Mark as Read", "Delete")
-        }
+        val toggleReadText = if (alert.isRead) "Mark as Unread" else "Mark as Read"
+        val options = arrayOf("View Details", toggleReadText, "Delete")
         
         AlertDialog.Builder(requireContext())
             .setTitle("Options")
             .setItems(options) { _, which ->
-                if (which == 0) {
-                    if (alert.isRead) {
-                        viewModel.markAlertAsUnread(alert)
-                        Toast.makeText(requireContext(), "Alert marked as unread", Toast.LENGTH_SHORT).show()
-                    } else {
-                        viewModel.markAlertAsRead(alert)
-                        Toast.makeText(requireContext(), "Alert marked as read", Toast.LENGTH_SHORT).show()
+                val uid = auth.currentUser?.uid
+                when (which) {
+                    0 -> showAlertDetails(alert)
+                    1 -> {
+                        if (alert.isRead) {
+                            viewModel.markAlertAsUnread(alert, uid)
+                            Toast.makeText(requireContext(), "Alert marked as unread", Toast.LENGTH_SHORT).show()
+                        } else {
+                            viewModel.markAlertAsRead(alert, uid)
+                            Toast.makeText(requireContext(), "Alert marked as read", Toast.LENGTH_SHORT).show()
+                        }
                     }
-                } else {
-                    viewModel.deleteAlert(alert)
+                    2 -> viewModel.deleteAlert(alert)
                 }
             }.show()
     }
@@ -304,6 +374,15 @@ class AlertsFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        readAlertsListener?.let {
+            val uid = auth.currentUser?.uid
+            if (uid != null) {
+                database.child("users").child(uid).child("read_alerts").removeEventListener(it)
+            }
+        }
+        announcementsListener?.let {
+            database.child("announcements").removeEventListener(it)
+        }
         _binding = null
     }
 }
