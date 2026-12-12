@@ -3,11 +3,13 @@ package com.example.collagealert
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
+import androidx.lifecycle.MediatorLiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
 import androidx.work.Data
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
+import com.google.firebase.database.FirebaseDatabase
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import java.util.UUID
@@ -20,6 +22,7 @@ class MainViewModel(
 ) : AndroidViewModel(application) {
 
     private val workManager = WorkManager.getInstance(application)
+    private val database = FirebaseDatabase.getInstance().reference
 
     val allAlerts: LiveData<List<AlertEntity>> = alertRepository.allAlerts
     val unreadCount: LiveData<Int> = alertRepository.unreadCount
@@ -27,27 +30,12 @@ class MainViewModel(
 
     val upcomingReminders: LiveData<List<ReminderEntity>> = reminderRepository.getUpcomingReminders(System.currentTimeMillis())
 
-    private val _alerts = MutableLiveData<List<AlertData>>()
+    private val _alerts = MediatorLiveData<List<AlertData>>().apply {
+        addSource(allAlerts) { entities ->
+            value = entities.map { it.toAlertData() }
+        }
+    }
     val alerts: LiveData<List<AlertData>> = _alerts
-
-    private val _typeCounts = MutableLiveData<Map<AlertType, Int>>()
-    val typeCounts: LiveData<Map<AlertType, Int>> = _typeCounts
-
-    init {
-        allAlerts.observeForever { entities ->
-            val alertDataList = entities.map { it.toAlertData() }
-            _alerts.postValue(alertDataList)
-            updateTypeCounts(alertDataList)
-        }
-    }
-
-    private fun updateTypeCounts(alertList: List<AlertData>) {
-        val counts = mutableMapOf<AlertType, Int>()
-        AlertType.entries.forEach { type ->
-            counts[type] = alertList.count { it.type == type }
-        }
-        _typeCounts.postValue(counts)
-    }
 
     // Alert Operations
     fun addAlert(
@@ -78,35 +66,48 @@ class MainViewModel(
         }
     }
 
-    fun markAlertAsRead(alert: AlertData) {
+    fun saveCloudAnnouncement(
+        notice: RealtimeAlert,
+        isRead: Boolean = false,
+        userDepartment: String = "ALL"
+    ) {
         viewModelScope.launch(Dispatchers.IO) {
-            alertRepository.update(alert.copy(isRead = true))
+            alertRepository.saveAnnouncementFromCloud(notice, isRead, userDepartment)
         }
     }
 
-    fun markAlertAsUnread(alert: AlertData) {
+    fun markAlertAsRead(alert: AlertData, userId: String? = null) {
         viewModelScope.launch(Dispatchers.IO) {
-            alertRepository.update(alert.copy(isRead = false))
-        }
-    }
-
-    fun markLatestAsRead() {
-        viewModelScope.launch(Dispatchers.IO) {
-            val currentAlerts = _alerts.value
-            if (!currentAlerts.isNullOrEmpty()) {
-                val latest = currentAlerts.first()
-                alertRepository.update(latest.copy(isRead = true))
+            alertRepository.updateReadStatus(alert.id, true)
+            if (!userId.isNullOrEmpty()) {
+                database.child("users").child(userId).child("read_alerts").child(alert.id).setValue(true)
             }
         }
     }
 
-    fun markAllAsUnread() {
+    fun markAlertAsUnread(alert: AlertData, userId: String? = null) {
+        viewModelScope.launch(Dispatchers.IO) {
+            alertRepository.updateReadStatus(alert.id, false)
+            if (!userId.isNullOrEmpty()) {
+                database.child("users").child(userId).child("read_alerts").child(alert.id).setValue(false)
+            }
+        }
+    }
+
+    fun syncReadStatuses(readAlertsMap: Map<String, Boolean>) {
+        viewModelScope.launch(Dispatchers.IO) {
+            readAlertsMap.forEach { (announcementId, isRead) ->
+                alertRepository.updateReadStatus(announcementId, isRead)
+            }
+        }
+    }
+
+    fun markLatestAsRead(userId: String? = null) {
         viewModelScope.launch(Dispatchers.IO) {
             val currentAlerts = _alerts.value
             if (!currentAlerts.isNullOrEmpty()) {
-                currentAlerts.forEach { alert ->
-                    alertRepository.update(alert.copy(isRead = false))
-                }
+                val latest = currentAlerts.first()
+                markAlertAsRead(latest, userId)
             }
         }
     }
