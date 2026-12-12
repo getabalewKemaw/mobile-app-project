@@ -12,7 +12,6 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import com.example.collagealert.databinding.FragmentSettingsBinding
@@ -45,7 +44,6 @@ class SettingsFragment : Fragment() {
 
         setupProfile()
         setupLogout()
-        setupThemeToggle()
         setupEditName()
         setupChangePassword()
         setupObservers()
@@ -145,19 +143,6 @@ class SettingsFragment : Fragment() {
                 }
                 .setNegativeButton("Cancel", null)
                 .show()
-        }
-    }
-
-    private fun setupThemeToggle() {
-        val isDarkMode = sharedPreferences.getBoolean("dark_mode", false)
-        binding.switchDarkMode.isChecked = isDarkMode
-
-        binding.switchDarkMode.setOnCheckedChangeListener { _, isChecked ->
-            sharedPreferences.edit().putBoolean("dark_mode", isChecked).apply()
-            AppCompatDelegate.setDefaultNightMode(
-                if (isChecked) AppCompatDelegate.MODE_NIGHT_YES
-                else AppCompatDelegate.MODE_NIGHT_NO
-            )
         }
     }
 
