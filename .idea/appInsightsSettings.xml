@@ -9,9 +9,9 @@
               <option name="connection">
                 <ConnectionSetting>
                   <option name="appId" value="com.example.collagealert" />
-                  <option name="mobileSdkAppId" value="1:73952505643:android:641bddefd9fc23ea81df6e" />
-                  <option name="projectId" value="collagealert-4fb5d" />
-                  <option name="projectNumber" value="73952505643" />
+                  <option name="mobileSdkAppId" value="1:782534985447:android:a9df9f614ea6d05ad78442" />
+                  <option name="projectId" value="collegeallertapp" />
+                  <option name="projectNumber" value="782534985447" />
                 </ConnectionSetting>
               </option>
               <option name="signal" value="SIGNAL_UNSPECIFIED" />

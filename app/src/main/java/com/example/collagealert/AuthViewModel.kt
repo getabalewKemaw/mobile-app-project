@@ -24,7 +24,7 @@ class AuthViewModel : ViewModel() {
     private val _userRole = MutableLiveData<String?>()
     val userRole: LiveData<String?> = _userRole
 
-    private val _isLoading = MutableLiveData<Boolean>()
+    private val _isLoading = MutableLiveData<Boolean>(false)
     val isLoading: LiveData<Boolean> = _isLoading
 
     private val _error = MutableLiveData<String?>()
@@ -37,19 +37,27 @@ class AuthViewModel : ViewModel() {
     val needsEmailVerification: LiveData<Boolean> = _needsEmailVerification
 
     fun checkExistingSession() {
-        val currentUser = auth.currentUser ?: return
+        val currentUser = auth.currentUser ?: run {
+            _isLoading.value = false
+            return
+        }
         _isLoading.value = true
-        currentUser.reload().addOnCompleteListener {
-            if (currentUser.isEmailVerified) {
-                Log.d("AUTH", "Existing session found → fetching role")
-                _user.value = currentUser
-                fetchUserRole()
-            } else {
-                Log.d("AUTH", "Existing session but email not verified")
-                _needsEmailVerification.value = true
+        currentUser.reload()
+            .addOnCompleteListener {
+                if (currentUser.isEmailVerified) {
+                    Log.d("AUTH", "Existing session found → fetching role")
+                    _user.value = currentUser
+                    fetchUserRole()
+                } else {
+                    Log.d("AUTH", "Existing session but email not verified")
+                    _needsEmailVerification.value = true
+                    _isLoading.value = false
+                }
+            }
+            .addOnFailureListener { e ->
+                Log.e("AUTH", "Failed to reload user session: ${e.message}")
                 _isLoading.value = false
             }
-        }
     }
 
     fun login(email: String, password: String) {
