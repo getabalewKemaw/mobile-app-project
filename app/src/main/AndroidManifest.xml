@@ -55,9 +55,9 @@
             android:name=".MainActivity"
             android:exported="false" />
 
-        <!-- Admin Activity -->
+        <!-- Announcement Detail Activity -->
         <activity
-            android:name=".AdminActivity"
+            android:name=".AnnouncementDetailActivity"
             android:exported="false" />
 
     </application>
