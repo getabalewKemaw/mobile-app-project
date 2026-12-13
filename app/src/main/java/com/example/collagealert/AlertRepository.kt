@@ -16,12 +16,6 @@ class AlertRepository(private val alertDao: AlertDao) {
         }
     }
 
-    suspend fun getAlertByTimestampAndTitle(timestamp: Long, title: String): AlertEntity? {
-        return withContext(Dispatchers.IO) {
-            alertDao.getAlertByTimestampAndTitle(timestamp, title)
-        }
-    }
-
     suspend fun insert(alert: AlertData) {
         withContext(Dispatchers.IO) {
             val existing = alertDao.getAlertById(alert.id)
@@ -29,6 +23,33 @@ class AlertRepository(private val alertDao: AlertDao) {
                 return@withContext
             }
             alertDao.insert(AlertEntity.fromAlertData(alert))
+        }
+    }
+
+    suspend fun saveAnnouncementFromCloud(
+        notice: RealtimeAlert,
+        isRead: Boolean = false,
+        userDepartment: String = "ALL"
+    ) {
+        withContext(Dispatchers.IO) {
+            val dept = notice.displayDepartment
+            val matchesDept = dept.equals("ALL", ignoreCase = true) ||
+                    userDepartment.equals("ALL", ignoreCase = true) ||
+                    dept.equals(userDepartment, ignoreCase = true)
+            if (!matchesDept) return@withContext
+
+            val existing = alertDao.getAlertById(notice.id)
+            if (existing != null && existing.isDeleted) return@withContext
+
+            val finalIsRead = isRead || (existing?.isRead == true)
+            val entity = AlertEntity.fromRealtimeAlert(notice, isRead = finalIsRead)
+            alertDao.insert(entity)
+        }
+    }
+
+    suspend fun updateReadStatus(id: String, isRead: Boolean) {
+        withContext(Dispatchers.IO) {
+            alertDao.updateReadStatus(id, isRead)
         }
     }
 
