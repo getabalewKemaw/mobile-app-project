@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModelProvider
 import com.example.collagealert.databinding.ActivityLoginBinding
+import com.google.firebase.auth.FirebaseAuth
 
 class LoginActivity : AppCompatActivity() {
 
@@ -28,7 +29,8 @@ class LoginActivity : AppCompatActivity() {
 
     private fun setupObservers() {
         authViewModel.userRole.observe(this) { role ->
-            if (!role.isNullOrEmpty()) {
+            if (!role.isNullOrEmpty() && FirebaseAuth.getInstance().currentUser != null) {
+                authViewModel.clearUserRole()
                 startActivity(Intent(this, MainActivity::class.java))
                 finish()
             }

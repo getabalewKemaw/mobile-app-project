@@ -141,6 +141,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+        FirebaseMessaging.getInstance().subscribeToTopic("all_students")
     }
 
     private fun startNotificationListener() {

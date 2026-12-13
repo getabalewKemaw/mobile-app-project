@@ -37,27 +37,21 @@ class AuthViewModel : ViewModel() {
     val needsEmailVerification: LiveData<Boolean> = _needsEmailVerification
 
     fun checkExistingSession() {
-        val currentUser = auth.currentUser ?: run {
+        val currentUser = auth.currentUser
+        if (currentUser == null) {
+            _userRole.value = null
+            _isLoading.value = false
+            return
+        }
+        if (!currentUser.isEmailVerified) {
+            _userRole.value = null
+            _needsEmailVerification.value = true
             _isLoading.value = false
             return
         }
         _isLoading.value = true
-        currentUser.reload()
-            .addOnCompleteListener {
-                if (currentUser.isEmailVerified) {
-                    Log.d("AUTH", "Existing session found → fetching role")
-                    _user.value = currentUser
-                    fetchUserRole()
-                } else {
-                    Log.d("AUTH", "Existing session but email not verified")
-                    _needsEmailVerification.value = true
-                    _isLoading.value = false
-                }
-            }
-            .addOnFailureListener { e ->
-                Log.e("AUTH", "Failed to reload user session: ${e.message}")
-                _isLoading.value = false
-            }
+        _user.value = currentUser
+        fetchUserRole()
     }
 
     fun login(email: String, password: String) {
@@ -191,26 +185,21 @@ class AuthViewModel : ViewModel() {
 
     private fun fetchUserRole() {
         val currentUser = auth.currentUser
-        val uid = currentUser?.uid ?: return
-        val email = currentUser.email?.lowercase()?.trim()
-
-        Log.d("AUTH", "fetchUserRole → uid=$uid, email='$email'")
+        val uid = currentUser?.uid
+        if (uid == null) {
+            _isLoading.value = false
+            return
+        }
 
         database.child(uid).child("role").get()
             .addOnSuccessListener { snapshot ->
                 val role = snapshot.getValue(String::class.java)
-                Log.d("AUTH", "✅ Role from DB = '$role'")
-                if (!role.isNullOrEmpty()) {
-                    _userRole.value = role
-                } else {
-                    database.child(uid).child("role").setValue("student")
-                    _userRole.value = "student"
-                }
+                _userRole.value = if (!role.isNullOrEmpty()) role else "student"
                 _isLoading.value = false
             }
             .addOnFailureListener { e ->
-                Log.e("AUTH", "❌ Failed to fetch role: ${e.message}")
-                _error.value = "Failed to fetch user role: ${e.message}"
+                Log.e("AUTH", "Failed to fetch role: ${e.message}")
+                _userRole.value = "student"
                 _isLoading.value = false
             }
     }
@@ -268,6 +257,10 @@ class AuthViewModel : ViewModel() {
         _user.value = null
         _userRole.value = null
         _needsEmailVerification.value = false
+    }
+
+    fun clearUserRole() {
+        _userRole.value = null
     }
 
     fun clearError() { _error.value = null }

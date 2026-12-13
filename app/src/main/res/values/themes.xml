@@ -28,6 +28,10 @@
         <item name="colorSurfaceVariant">@color/surface_variant</item>
         <item name="colorOnSurfaceVariant">@color/on_surface_variant</item>
 
+        <!-- Lexend Font -->
+        <item name="fontFamily">@font/lexend</item>
+        <item name="android:fontFamily">@font/lexend</item>
+
         <!-- Custom styles -->
         <item name="materialCardViewStyle">@style/Widget.CollageAlert.CardView</item>
     </style>

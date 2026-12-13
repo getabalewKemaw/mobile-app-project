@@ -5,30 +5,30 @@
     <color name="black">#000000</color>
     <color name="transparent">#00000000</color>
 
-    <!-- Premium Primary Palette (Deep Indigo/Violet) -->
-    <color name="primary">#7C3AED</color>
-    <color name="primary_dark">#5B21B6</color>
-    <color name="primary_light">#F5F3FF</color>
-    <color name="primary_container">#EDE9FE</color>
-    <color name="on_primary_container">#4C1D95</color>
+    <!-- Premium Primary Palette (Deep Royal Blue / Navy) -->
+    <color name="primary">#1D4ED8</color>
+    <color name="primary_dark">#1E3A8A</color>
+    <color name="primary_light">#EFF6FF</color>
+    <color name="primary_container">#DBEAFE</color>
+    <color name="on_primary_container">#1E40AF</color>
 
-    <!-- Premium Secondary Palette (Rose/Pink) -->
-    <color name="secondary">#E11D48</color>
-    <color name="secondary_dark">#9F1239</color>
-    <color name="secondary_light">#FFF1F2</color>
-    <color name="secondary_container">#FFE4E6</color>
-    <color name="on_secondary_container">#881337</color>
+    <!-- Premium Secondary Palette (Sky / Electric Blue) -->
+    <color name="secondary">#0EA5E9</color>
+    <color name="secondary_dark">#0369A1</color>
+    <color name="secondary_light">#F0F9FF</color>
+    <color name="secondary_container">#E0F2FE</color>
+    <color name="on_secondary_container">#075985</color>
 
     <!-- Surfaces -->
-    <color name="background">#FDFCFE</color>
+    <color name="background">#F8FAFC</color>
     <color name="surface">#FFFFFF</color>
-    <color name="surface_variant">#F8F7FB</color>
-    <color name="on_surface">#1F1B24</color>
-    <color name="on_surface_variant">#6B7280</color>
+    <color name="surface_variant">#F1F5F9</color>
+    <color name="on_surface">#0F172A</color>
+    <color name="on_surface_variant">#475569</color>
     
     <color name="glass_white">#CCFFFFFF</color>
     <color name="glass_stroke">#33FFFFFF</color>
-    <color name="card_stroke">#10000000</color>
+    <color name="card_stroke">#121E3A8A</color>
 
     <!-- Semantic Colors -->
     <color name="success">#059669</color>
@@ -37,23 +37,23 @@
     <color name="info">#2563EB</color>
 
     <!-- Priority Colors -->
-    <color name="priority_high">#F43F5E</color>
-    <color name="priority_high_bg">#FFF1F2</color>
+    <color name="priority_high">#EF4444</color>
+    <color name="priority_high_bg">#FEF2F2</color>
     <color name="priority_medium">#F59E0B</color>
     <color name="priority_medium_bg">#FFFBEB</color>
     <color name="priority_low">#10B981</color>
     <color name="priority_low_bg">#ECFDF5</color>
-    <color name="priority_normal">#7C3AED</color>
-    <color name="priority_normal_bg">#F5F3FF</color>
+    <color name="priority_normal">#1D4ED8</color>
+    <color name="priority_normal_bg">#EFF6FF</color>
 
-    <!-- Gradients (Subtle) -->
-    <color name="grad_primary_start">#7C3AED</color>
-    <color name="grad_primary_end">#5B21B6</color>
+    <!-- Gradients (Deep Royal Blue) -->
+    <color name="grad_primary_start">#2563EB</color>
+    <color name="grad_primary_end">#1E3A8A</color>
     <color name="grad_surface_start">#FFFFFF</color>
-    <color name="grad_surface_end">#F5F3FF</color>
+    <color name="grad_surface_end">#F8FAFC</color>
 
     <!-- Text -->
-    <color name="text_primary">#111827</color>
-    <color name="text_secondary">#4B5563</color>
-    <color name="text_hint">#9CA3AF</color>
+    <color name="text_primary">#0F172A</color>
+    <color name="text_secondary">#475569</color>
+    <color name="text_hint">#94A3B8</color>
 </resources>
