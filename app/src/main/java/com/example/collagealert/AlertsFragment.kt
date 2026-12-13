@@ -30,6 +30,7 @@ class AlertsFragment : Fragment() {
     private lateinit var reminderAdapter: ReminderAdapter
     private lateinit var auth: FirebaseAuth
     private lateinit var database: DatabaseReference
+    private var userDepartment: String = "ALL"
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -50,8 +51,20 @@ class AlertsFragment : Fragment() {
         setupRecyclerViews()
         setupClickListeners()
         setupObservers()
+        fetchUserDepartment()
         updateUIInfo()
         listenForCloudAlerts()
+    }
+
+    private fun fetchUserDepartment() {
+        val uid = auth.currentUser?.uid ?: return
+        database.child("users").child(uid).child("department").get()
+            .addOnSuccessListener { snapshot ->
+                val dept = snapshot.getValue(String::class.java)
+                if (!dept.isNullOrEmpty()) {
+                    userDepartment = dept
+                }
+            }
     }
 
     private fun setupDatabase() {
@@ -223,9 +236,14 @@ class AlertsFragment : Fragment() {
     private fun listenForCloudAlerts() {
         database.child("announcements").addChildEventListener(object : ChildEventListener {
             override fun onChildAdded(snapshot: DataSnapshot, previousChildName: String?) {
-                snapshot.getValue(RealtimeAlert::class.java)?.let {
-                    val data = it.toAlertData()
-                    viewModel.addAlert(data.type, data.title, data.message, data.priority, data.createdBy, it.timestamp, it.id)
+                snapshot.getValue(RealtimeAlert::class.java)?.let { notice ->
+                    val target = notice.displayDepartment
+                    val matchesDepartment = target.equals("ALL", ignoreCase = true) ||
+                            target.equals(userDepartment, ignoreCase = true)
+                    if (matchesDepartment) {
+                        val data = notice.toAlertData()
+                        viewModel.addAlert(data.type, data.title, data.message, data.priority, data.createdBy, notice.timestamp, notice.id)
+                    }
                 }
             }
             override fun onChildChanged(snapshot: DataSnapshot, p1: String?) {}
