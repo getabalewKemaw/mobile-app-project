@@ -24,6 +24,7 @@ class NewsFragment : Fragment() {
     private lateinit var database: DatabaseReference
     private lateinit var auth: FirebaseAuth
     private lateinit var adapter: NoticeAdapter
+    private var newsFeedListener: ValueEventListener? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -49,7 +50,6 @@ class NewsFragment : Fragment() {
         adapter = NoticeAdapter(
             notices = emptyList(),
             currentUserId = auth.currentUser?.uid ?: "",
-            isAdmin = false,
             onDeleteClick = { notice -> showDeleteConfirmation(notice) },
             onLikeClick = { notice -> handleLike(notice) },
             onDislikeClick = { notice -> handleDislike(notice) },
@@ -122,22 +122,20 @@ class NewsFragment : Fragment() {
 
     private fun fetchNews() {
         val currentUid = auth.currentUser?.uid ?: ""
-        FirebaseDatabase.getInstance().reference.child("users").child(currentUid).child("role").get()
-            .addOnSuccessListener { snapshot ->
-                val isAdmin = snapshot.getValue(String::class.java) == "admin"
-                
-                database.addValueEventListener(object : ValueEventListener {
-                    override fun onDataChange(snapshot: DataSnapshot) {
-                        val list = mutableListOf<RealtimeAlert>()
-                        for (child in snapshot.children) {
-                            child.getValue(RealtimeAlert::class.java)?.let { list.add(it) }
-                        }
-                        adapter.updateData(list.reversed(), currentUid, isAdmin)
-                    }
-
-                    override fun onCancelled(error: DatabaseError) {}
-                })
+        newsFeedListener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                val list = mutableListOf<RealtimeAlert>()
+                for (child in snapshot.children) {
+                    child.getValue(RealtimeAlert::class.java)?.let { list.add(it) }
+                }
+                if (_binding != null) {
+                    adapter.updateData(list.reversed(), currentUid)
+                }
             }
+
+            override fun onCancelled(error: DatabaseError) {}
+        }
+        database.addValueEventListener(newsFeedListener!!)
     }
 
     private fun showDeleteConfirmation(notice: RealtimeAlert) {
@@ -264,6 +262,9 @@ class NewsFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        newsFeedListener?.let {
+            database.removeEventListener(it)
+        }
         _binding = null
     }
 }
