@@ -21,7 +21,9 @@ data class AlertData(
     val priority: Priority = Priority.NORMAL,
     val timestamp: Long = System.currentTimeMillis(),
     var isRead: Boolean = false,
-    val createdBy: String = "System"
+    val createdBy: String = "System",
+    val targetDepartment: String = "ALL",
+    val attachmentUrl: String = ""
 ) {
     val formattedTime: String
         get() {
@@ -30,23 +32,34 @@ data class AlertData(
             return format.format(date)
         }
 
-    val priorityEmoji: String
+    val priorityLabel: String
         get() = when (priority) {
-            Priority.HIGH -> "🔴"
-            Priority.MEDIUM -> "🟡"
-            Priority.LOW -> "🟢"
-            else -> "⚪"
+            Priority.HIGH -> "High Priority"
+            Priority.MEDIUM -> "Medium Priority"
+            Priority.LOW -> "Low Priority"
+            else -> "Normal Priority"
+        }
+
+    val typeLabel: String
+        get() = when (type) {
+            AlertType.EXAM -> "Exam"
+            AlertType.SEMINAR -> "Seminar"
+            AlertType.HOLIDAY -> "Holiday"
+            AlertType.NOTICE -> "Notice"
+            AlertType.URGENT -> "Urgent"
+            AlertType.NEWS -> "News"
+            AlertType.GENERAL -> "General"
         }
 
     val typeEmoji: String
         get() = when (type) {
             AlertType.EXAM -> "📝"
-            AlertType.SEMINAR -> "🎯"
-            AlertType.HOLIDAY -> "🏖️"
-            AlertType.NOTICE -> "📢"
+            AlertType.SEMINAR -> "🎙️"
+            AlertType.HOLIDAY -> "🎉"
+            AlertType.NOTICE -> "📌"
             AlertType.URGENT -> "🚨"
             AlertType.NEWS -> "📰"
-            AlertType.GENERAL -> "📌"
+            else -> "📢"
         }
 
     fun markAsRead() {
