@@ -1,12 +1,7 @@
 package com.example.collagealert
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
-import android.content.Context
-import android.content.Intent
-import android.os.Build
-import androidx.core.app.NotificationCompat
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
@@ -15,70 +10,38 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(remoteMessage: RemoteMessage) {
         super.onMessageReceived(remoteMessage)
 
-        remoteMessage.notification?.let {
-            sendNotification(it.title ?: "New Alert", it.body ?: "")
-        }
+        val title = remoteMessage.notification?.title 
+            ?: remoteMessage.data["title"] 
+            ?: "New Alert"
+        val message = remoteMessage.notification?.body 
+            ?: remoteMessage.data["message"] 
+            ?: ""
+        val announcementId = remoteMessage.data["announcementId"] 
+            ?: remoteMessage.data["relatedId"] 
+            ?: remoteMessage.data["id"] 
+            ?: ""
+        val type = remoteMessage.data["type"] ?: "GENERAL"
+        val isUrgent = type.equals("URGENT", ignoreCase = true)
 
-        remoteMessage.data.let { data ->
-            val title = data["title"] ?: "New Alert"
-            val message = data["message"] ?: ""
-            sendNotification(title, message)
-        }
+        NotificationHelper.showLocalNotification(
+            context = this,
+            title = title,
+            message = message,
+            announcementId = announcementId,
+            isUrgent = isUrgent
+        )
     }
 
     override fun onNewToken(token: String) {
         super.onNewToken(token)
-        saveTokenToFirestore(token)
+        saveTokenToRealtimeDatabase(token)
     }
 
-    private fun sendNotification(title: String, message: String) {
-        val intent = Intent(this, MainActivity::class.java)
-        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-
-        val pendingIntent = PendingIntent.getActivity(
-            this, 0, intent,
-            PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val channelId = "college_alerts_channel"
-        val notificationBuilder = NotificationCompat.Builder(this, channelId)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(title)
-            .setContentText(message)
-            .setAutoCancel(true)
-            .setContentIntent(pendingIntent)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-
-        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                channelId,
-                "College Alerts",
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "Channel for college alert notifications"
-                enableVibration(true)
-            }
-            notificationManager.createNotificationChannel(channel)
-        }
-
-        notificationManager.notify(System.currentTimeMillis().toInt(), notificationBuilder.build())
-    }
-
-    private fun saveTokenToFirestore(token: String) {
-        val currentUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+    private fun saveTokenToRealtimeDatabase(token: String) {
+        val currentUser = FirebaseAuth.getInstance().currentUser
         if (currentUser != null) {
-            val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
-            db.collection("users")
-                .document(currentUser.uid)
-                .update("fcmToken", token)
-                .addOnSuccessListener {
-                    println("Token saved successfully")
-                }
-                .addOnFailureListener {
-                    println("Error saving token: ${it.message}")
-                }
+            val database = FirebaseDatabase.getInstance().reference
+            database.child("users").child(currentUser.uid).child("fcmToken").setValue(token)
         }
     }
 }
