@@ -56,6 +56,11 @@
             android:name=".SignUpActivity"
             android:exported="false" />
 
+        <!-- Forgot Password Activity -->
+        <activity
+            android:name=".ForgotPasswordActivity"
+            android:exported="false" />
+
         <!-- Student Main Activity -->
         <activity
             android:name=".MainActivity"

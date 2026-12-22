@@ -9,7 +9,6 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.example.collagealert.databinding.DialogAddNewsBinding
 import com.example.collagealert.databinding.DialogCommentsBinding
 import com.example.collagealert.databinding.FragmentNewsBinding
 import com.google.android.material.chip.Chip
@@ -42,7 +41,6 @@ class NewsFragment : Fragment() {
         database = FirebaseDatabase.getInstance().reference.child("news")
         
         setupRecyclerView()
-        setupFab()
         fetchNews()
     }
 
@@ -58,66 +56,6 @@ class NewsFragment : Fragment() {
         )
         binding.newsRecyclerView.layoutManager = LinearLayoutManager(requireContext())
         binding.newsRecyclerView.adapter = adapter
-    }
-
-    private fun setupFab() {
-        binding.addNewsFab.setOnClickListener {
-            showAddNewsDialog()
-        }
-    }
-
-    private fun showAddNewsDialog() {
-        val dialogBinding = DialogAddNewsBinding.inflate(layoutInflater)
-        val dialog = AlertDialog.Builder(requireContext())
-            .setView(dialogBinding.root)
-            .setPositiveButton("Post", null)
-            .setNegativeButton("Cancel", null)
-            .create()
-
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val title = dialogBinding.titleEditText.text.toString().trim()
-                val message = dialogBinding.messageEditText.text.toString().trim()
-                
-                if (title.isEmpty() || message.isEmpty()) {
-                    Toast.makeText(requireContext(), "Please fill all fields", Toast.LENGTH_SHORT).show()
-                    return@setOnClickListener
-                }
-
-                postNews(title, message, "NEWS")
-                dialog.dismiss()
-            }
-        }
-        dialog.show()
-    }
-
-    private fun postNews(title: String, message: String, type: String) {
-        val user = auth.currentUser ?: return
-        val newsId = database.push().key ?: return
-
-        FirebaseDatabase.getInstance().reference.child("users").child(user.uid).child("name").get()
-            .addOnSuccessListener { snapshot ->
-                val userName = snapshot.getValue(String::class.java) ?: user.email?.substringBefore("@") ?: "Student"
-                
-                val news = RealtimeAlert(
-                    id = newsId,
-                    title = title,
-                    message = message,
-                    type = type,
-                    priority = "NORMAL",
-                    timestamp = System.currentTimeMillis(),
-                    createdBy = user.uid,
-                    createdByName = userName
-                )
-
-                database.child(newsId).setValue(news)
-                    .addOnSuccessListener {
-                        Toast.makeText(requireContext(), "News posted successfully!", Toast.LENGTH_SHORT).show()
-                    }
-                    .addOnFailureListener {
-                        Toast.makeText(requireContext(), "Failed to post news", Toast.LENGTH_SHORT).show()
-                    }
-            }
     }
 
     private fun fetchNews() {
