@@ -34,8 +34,6 @@ class SettingsFragment : Fragment() {
         auth = FirebaseAuth.getInstance()
         authViewModel = ViewModelProvider(this)[AuthViewModel::class.java]
 
-        setupObservers()
-
         return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
@@ -66,10 +64,15 @@ class SettingsFragment : Fragment() {
         }
     }
 
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        setupObservers()
+    }
+
     private fun setupObservers() {
         authViewModel.updateSuccess.observe(viewLifecycleOwner) { message ->
             message?.let {
-                Toast.makeText(requireContext(), it, Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), it, Toast.LENGTH_LONG).show()
                 authViewModel.clearUpdateSuccess()
             }
         }
@@ -136,7 +139,7 @@ class SettingsFragment : Fragment() {
                 if (newPassword.length >= 6) {
                     authViewModel.updatePassword(newPassword)
                 } else {
-                    Toast.makeText(requireContext(), "Password too short", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), "Password too short (min 6 characters)", Toast.LENGTH_SHORT).show()
                 }
             }
             .setNegativeButton("Cancel", null)
