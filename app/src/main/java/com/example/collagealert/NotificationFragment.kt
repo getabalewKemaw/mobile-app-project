@@ -4,48 +4,54 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
-import androidx.recyclerview.widget.LinearLayoutManager
-import com.example.collagealert.databinding.FragmentNotificationsBinding
+import com.example.collagealert.ui.NotificationsScreen
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.*
 
 class NotificationFragment : Fragment() {
 
-    private var _binding: FragmentNotificationsBinding? = null
-    private val binding get() = _binding!!
-
     private lateinit var auth: FirebaseAuth
     private lateinit var database: DatabaseReference
-    private lateinit var adapter: NotificationAdapter
     private var notificationsListener: ValueEventListener? = null
+    private val notificationsList = mutableStateListOf<AppNotification>()
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        _binding = FragmentNotificationsBinding.inflate(inflater, container, false)
-        return binding.root
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-
         auth = FirebaseAuth.getInstance()
-        val uid = auth.currentUser?.uid ?: return
+        val uid = auth.currentUser?.uid
         database = FirebaseDatabase.getInstance().reference
 
-        setupRecyclerView()
-        fetchNotifications(uid)
-    }
-
-    private fun setupRecyclerView() {
-        adapter = NotificationAdapter(emptyList()) { notification ->
-            markAsRead(notification)
+        if (uid != null) {
+            fetchNotifications(uid)
         }
-        binding.notificationsRecyclerView.layoutManager = LinearLayoutManager(requireContext())
-        binding.notificationsRecyclerView.adapter = adapter
+
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                NotificationsScreen(
+                    notificationsList = notificationsList,
+                    onNotificationClick = { notification ->
+                        markAsRead(notification)
+                        if (!notification.relatedId.isNullOrBlank()) {
+                            val dummyAlert = AlertData(
+                                id = notification.relatedId,
+                                title = notification.title,
+                                message = notification.message,
+                                type = AlertType.NOTICE
+                            )
+                            AnnouncementDetailActivity.start(requireContext(), dummyAlert)
+                        }
+                    }
+                )
+            }
+        }
     }
 
     private fun fetchNotifications(uid: String) {
@@ -56,11 +62,8 @@ class NotificationFragment : Fragment() {
                 for (child in snapshot.children) {
                     child.getValue(AppNotification::class.java)?.let { list.add(it) }
                 }
-                val sortedList = list.sortedByDescending { it.timestamp }
-                if (_binding != null) {
-                    adapter.updateData(sortedList)
-                    binding.emptyStateLayout.visibility = if (sortedList.isEmpty()) View.VISIBLE else View.GONE
-                }
+                notificationsList.clear()
+                notificationsList.addAll(list.sortedByDescending { it.timestamp })
             }
 
             override fun onCancelled(error: DatabaseError) {}
@@ -81,6 +84,5 @@ class NotificationFragment : Fragment() {
                 database.child("users").child(uid).child("notifications").removeEventListener(it)
             }
         }
-        _binding = null
     }
 }

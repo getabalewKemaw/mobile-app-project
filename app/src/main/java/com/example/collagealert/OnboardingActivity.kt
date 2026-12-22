@@ -11,17 +11,31 @@ import com.google.firebase.auth.FirebaseAuth
 class OnboardingActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-
+        val prefs = getSharedPreferences("Settings", Context.MODE_PRIVATE)
+        val isCompleted = prefs.getBoolean("onboarding_completed", false)
         val currentUser = FirebaseAuth.getInstance().currentUser
+
         if (currentUser != null) {
-            val intent = Intent(this, MainActivity::class.java)
-            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            val intent = Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            }
             startActivity(intent)
+            super.onCreate(savedInstanceState)
             finish()
             return
         }
 
+        if (isCompleted) {
+            val intent = Intent(this, LoginActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            }
+            startActivity(intent)
+            super.onCreate(savedInstanceState)
+            finish()
+            return
+        }
+
+        super.onCreate(savedInstanceState)
         setContent {
             OnboardingScreen(
                 onFinishOnboarding = {

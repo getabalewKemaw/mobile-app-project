@@ -5,70 +5,60 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
-import androidx.recyclerview.widget.LinearLayoutManager
-import com.example.collagealert.databinding.DialogCommentsBinding
-import com.example.collagealert.databinding.FragmentNewsBinding
-import com.google.android.material.chip.Chip
+import com.example.collagealert.ui.NewsScreen
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.*
 
 class NewsFragment : Fragment() {
 
-    private var _binding: FragmentNewsBinding? = null
-    private val binding get() = _binding!!
-
     private lateinit var database: DatabaseReference
     private lateinit var auth: FirebaseAuth
-    private lateinit var adapter: NoticeAdapter
     private var newsFeedListener: ValueEventListener? = null
+    private val newsList = mutableStateListOf<RealtimeAlert>()
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        _binding = FragmentNewsBinding.inflate(inflater, container, false)
-        return binding.root
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-
         auth = FirebaseAuth.getInstance()
         database = FirebaseDatabase.getInstance().reference.child("news")
-        
-        setupRecyclerView()
-        fetchNews()
-    }
 
-    private fun setupRecyclerView() {
-        adapter = NoticeAdapter(
-            notices = emptyList(),
-            currentUserId = auth.currentUser?.uid ?: "",
-            onDeleteClick = { notice -> showDeleteConfirmation(notice) },
-            onLikeClick = { notice -> handleLike(notice) },
-            onDislikeClick = { notice -> handleDislike(notice) },
-            onCommentClick = { notice -> showCommentsDialog(notice) },
-            onShareClick = { notice -> handleShare(notice) }
-        )
-        binding.newsRecyclerView.layoutManager = LinearLayoutManager(requireContext())
-        binding.newsRecyclerView.adapter = adapter
+        fetchNews()
+
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                NewsScreen(
+                    newsList = newsList,
+                    currentUserId = auth.currentUser?.uid ?: "",
+                    onLikeClick = { notice -> handleLike(notice) },
+                    onDislikeClick = { notice -> handleDislike(notice) },
+                    onCommentClick = { notice -> showCommentsDialog(notice) },
+                    onShareClick = { notice -> handleShare(notice) },
+                    onDeleteClick = { notice -> showDeleteConfirmation(notice) }
+                )
+            }
+        }
     }
 
     private fun fetchNews() {
-        val currentUid = auth.currentUser?.uid ?: ""
         newsFeedListener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 val list = mutableListOf<RealtimeAlert>()
                 for (child in snapshot.children) {
                     child.getValue(RealtimeAlert::class.java)?.let { list.add(it) }
                 }
-                if (_binding != null) {
-                    adapter.updateData(list.reversed(), currentUid)
-                }
+                newsList.clear()
+                newsList.addAll(list.reversed())
             }
 
             override fun onCancelled(error: DatabaseError) {}
@@ -90,7 +80,7 @@ class NewsFragment : Fragment() {
     private fun handleLike(notice: RealtimeAlert) {
         val uid = auth.currentUser?.uid ?: return
         val likeRef = database.child(notice.id).child("likes").child(uid)
-        
+
         if (notice.likes.containsKey(uid)) {
             likeRef.removeValue()
         } else {
@@ -98,22 +88,13 @@ class NewsFragment : Fragment() {
             if (notice.dislikes.containsKey(uid)) {
                 database.child(notice.id).child("dislikes").child(uid).removeValue()
             }
-            if (notice.createdBy != uid) {
-                NotificationHelper.sendNotification(
-                    notice.createdBy,
-                    "LIKE",
-                    "New Like! ❤️",
-                    "Someone liked your news: ${notice.title}",
-                    notice.id
-                )
-            }
         }
     }
 
     private fun handleDislike(notice: RealtimeAlert) {
         val uid = auth.currentUser?.uid ?: return
         val dislikeRef = database.child(notice.id).child("dislikes").child(uid)
-        
+
         if (notice.dislikes.containsKey(uid)) {
             dislikeRef.removeValue()
         } else {
@@ -121,71 +102,46 @@ class NewsFragment : Fragment() {
             if (notice.likes.containsKey(uid)) {
                 database.child(notice.id).child("likes").child(uid).removeValue()
             }
-            if (notice.createdBy != uid) {
-                NotificationHelper.sendNotification(
-                    notice.createdBy,
-                    "DISLIKE",
-                    "New Dislike! 👎",
-                    "Someone disliked your news: ${notice.title}",
-                    notice.id
-                )
-            }
         }
     }
 
     private fun showCommentsDialog(notice: RealtimeAlert) {
-        val dialogBinding = DialogCommentsBinding.inflate(layoutInflater)
-        val dialog = AlertDialog.Builder(requireContext())
-            .setView(dialogBinding.root)
-            .create()
+        val input = EditText(requireContext())
+        input.hint = "Type your comment..."
 
-        val commentAdapter = CommentAdapter(notice.comments.values.toList().sortedByDescending { it.timestamp })
-        dialogBinding.commentsRecyclerView.layoutManager = LinearLayoutManager(requireContext())
-        dialogBinding.commentsRecyclerView.adapter = commentAdapter
+        val container = LinearLayout(requireContext())
+        container.orientation = LinearLayout.VERTICAL
+        val params = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+        params.setMargins(60, 20, 60, 0)
+        input.layoutParams = params
+        container.addView(input)
 
-        dialogBinding.sendCommentButton.setOnClickListener {
-            val text = dialogBinding.commentEditText.text.toString().trim()
-            if (text.isNotEmpty()) {
-                postComment(notice, text)
-                dialogBinding.commentEditText.text?.clear()
-            }
-        }
-
-        val commentsRef = database.child(notice.id).child("comments")
-        val listener = commentsRef.addValueEventListener(object : ValueEventListener {
-            override fun onDataChange(snapshot: DataSnapshot) {
-                val list = mutableListOf<Comment>()
-                for (child in snapshot.children) {
-                    child.getValue(Comment::class.java)?.let { list.add(it) }
+        val commentsCount = notice.comments.size
+        AlertDialog.Builder(requireContext())
+            .setTitle("Comments ($commentsCount)")
+            .setView(container)
+            .setPositiveButton("Post Comment") { _, _ ->
+                val text = input.text.toString().trim()
+                if (text.isNotEmpty()) {
+                    postComment(notice, text)
                 }
-                commentAdapter.updateData(list.sortedByDescending { it.timestamp })
             }
-            override fun onCancelled(error: DatabaseError) {}
-        })
-
-        dialog.setOnDismissListener { commentsRef.removeEventListener(listener) }
-        dialog.show()
+            .setNegativeButton("Close", null)
+            .show()
     }
 
     private fun postComment(notice: RealtimeAlert, text: String) {
         val user = auth.currentUser ?: return
         val commentId = database.child(notice.id).child("comments").push().key ?: return
-        
+
         FirebaseDatabase.getInstance().reference.child("users").child(user.uid).child("name").get()
             .addOnSuccessListener { snapshot ->
                 val userName = snapshot.getValue(String::class.java) ?: "Student"
                 val comment = Comment(commentId, user.uid, userName, text, System.currentTimeMillis())
                 database.child(notice.id).child("comments").child(commentId).setValue(comment)
-
-                if (notice.createdBy != user.uid) {
-                    NotificationHelper.sendNotification(
-                        notice.createdBy,
-                        "COMMENT",
-                        "New Comment! 💬",
-                        "$userName commented on your news: ${notice.title}",
-                        notice.id
-                    )
-                }
             }
     }
 
@@ -203,6 +159,5 @@ class NewsFragment : Fragment() {
         newsFeedListener?.let {
             database.removeEventListener(it)
         }
-        _binding = null
     }
 }
