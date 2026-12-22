@@ -18,6 +18,7 @@ class NotificationFragment : Fragment() {
     private lateinit var auth: FirebaseAuth
     private lateinit var database: DatabaseReference
     private lateinit var adapter: NotificationAdapter
+    private var notificationsListener: ValueEventListener? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -48,20 +49,23 @@ class NotificationFragment : Fragment() {
     }
 
     private fun fetchNotifications(uid: String) {
-        database.child("users").child(uid).child("notifications")
-            .addValueEventListener(object : ValueEventListener {
-                override fun onDataChange(snapshot: DataSnapshot) {
-                    val list = mutableListOf<AppNotification>()
-                    for (child in snapshot.children) {
-                        child.getValue(AppNotification::class.java)?.let { list.add(it) }
-                    }
-                    val sortedList = list.sortedByDescending { it.timestamp }
+        val notifRef = database.child("users").child(uid).child("notifications")
+        notificationsListener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                val list = mutableListOf<AppNotification>()
+                for (child in snapshot.children) {
+                    child.getValue(AppNotification::class.java)?.let { list.add(it) }
+                }
+                val sortedList = list.sortedByDescending { it.timestamp }
+                if (_binding != null) {
                     adapter.updateData(sortedList)
                     binding.emptyStateLayout.visibility = if (sortedList.isEmpty()) View.VISIBLE else View.GONE
                 }
+            }
 
-                override fun onCancelled(error: DatabaseError) {}
-            })
+            override fun onCancelled(error: DatabaseError) {}
+        }
+        notifRef.addValueEventListener(notificationsListener!!)
     }
 
     private fun markAsRead(notification: AppNotification) {
@@ -71,6 +75,12 @@ class NotificationFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        notificationsListener?.let {
+            val uid = auth.currentUser?.uid
+            if (uid != null) {
+                database.child("users").child(uid).child("notifications").removeEventListener(it)
+            }
+        }
         _binding = null
     }
 }

@@ -34,9 +34,9 @@
             </intent-filter>
         </service>
 
-        <!-- Login Activity - LAUNCHER -->
+        <!-- Onboarding Activity - LAUNCHER -->
         <activity
-            android:name=".LoginActivity"
+            android:name=".OnboardingActivity"
             android:exported="true"
             android:theme="@style/Theme.CollageAlert">
             <intent-filter>
@@ -44,6 +44,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Login Activity -->
+        <activity
+            android:name=".LoginActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CollageAlert" />
 
         <!-- Sign Up Activity -->
         <activity
@@ -55,9 +61,9 @@
             android:name=".MainActivity"
             android:exported="false" />
 
-        <!-- Admin Activity -->
+        <!-- Announcement Detail Activity -->
         <activity
-            android:name=".AdminActivity"
+            android:name=".AnnouncementDetailActivity"
             android:exported="false" />
 
     </application>

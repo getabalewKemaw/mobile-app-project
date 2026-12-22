@@ -5,9 +5,9 @@ import android.os.Bundle
 import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.lifecycle.ViewModelProvider
 import com.example.collagealert.databinding.ActivityLoginBinding
+import com.google.firebase.auth.FirebaseAuth
 
 class LoginActivity : AppCompatActivity() {
 
@@ -29,11 +29,9 @@ class LoginActivity : AppCompatActivity() {
 
     private fun setupObservers() {
         authViewModel.userRole.observe(this) { role ->
-            if (!role.isNullOrEmpty()) {
-                when (role) {
-                    "admin" -> startActivity(Intent(this, AdminActivity::class.java))
-                    else -> startActivity(Intent(this, MainActivity::class.java))
-                }
+            if (!role.isNullOrEmpty() && FirebaseAuth.getInstance().currentUser != null) {
+                authViewModel.clearUserRole()
+                startActivity(Intent(this, MainActivity::class.java))
                 finish()
             }
         }
@@ -99,19 +97,5 @@ class LoginActivity : AppCompatActivity() {
         binding.signUpLink.setOnClickListener {
             startActivity(Intent(this, SignUpActivity::class.java))
         }
-
-        binding.themeToggle.setOnClickListener {
-            toggleTheme()
-        }
-    }
-
-    private fun toggleTheme() {
-        val isDarkMode = AppCompatDelegate.getDefaultNightMode() == AppCompatDelegate.MODE_NIGHT_YES
-        if (isDarkMode) {
-            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
-        } else {
-            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
-        }
-        recreate()
     }
 }

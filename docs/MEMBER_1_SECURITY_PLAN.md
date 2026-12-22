@@ -1,7 +1,7 @@
-# Member 1: Security, Authentication & Privacy Technical Implementation Plan
+# Security, Authentication & Privacy Technical Implementation Plan
 
-**Module**: Member 1 — Security, Authentication & Privacy Lead  
-**Branch**: `feature/member-1-security-auth-privacy`  
+**Module**: Security, Authentication & Privacy  
+**Branch**: `feature/security-auth-privacy`  
 **Project**: College Alert App (Debre Berhan University)  
 
 ---
@@ -10,7 +10,7 @@
 
 In the current codebase, administrative privileges and access controls are partially enforced on the client side using a hard-coded email address (`kidstekinfe21@gmail.com`). Because Android client binaries can be decompiled or bypassed, client-side role checks do not provide a secure boundary. Furthermore, plain-text credentials are in `README.md`, and no Firebase Realtime Database security rules (`database.rules.json`) or security test suites exist.
 
-This plan details the technical analysis, affected files, step-by-step remediation plan, and expected deliverables for **Member 1**.
+This plan details the technical analysis, affected files, step-by-step remediation plan, and expected deliverables.
 
 ---
 
@@ -99,7 +99,7 @@ Create `database.rules.json` at the root of the project with the following secur
 
 | Deliverable | Expected Result |
 |---|---|
-| **Clean Branch** | `feature/member-1-security-auth-privacy` with modular commits. |
+| **Clean Branch** | `feature/security-auth-privacy` with modular commits. |
 | **`database.rules.json`** | Server-enforced protection preventing unauthorized administrative operations. |
 | **Refactored `AuthViewModel.kt`** | Zero hardcoded emails or client-side admin promotions. |
 | **Updated `AdminActivity.kt`** | Graceful access-denied handling for unauthorized access attempts. |
