@@ -11,10 +11,12 @@ export default function StudentDirectoryPage() {
   const [selectedRole, setSelectedRole] = useState("ALL");
 
   const filteredUsers = users.filter((u) => {
-    const matchesSearch =
-      u.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      u.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (u.department && u.department.toLowerCase().includes(searchQuery.toLowerCase()));
+    const q = searchQuery.toLowerCase();
+    const nameStr = (u.name || "").toLowerCase();
+    const emailStr = (u.email || "").toLowerCase();
+    const deptStr = (u.department || "").toLowerCase();
+
+    const matchesSearch = nameStr.includes(q) || emailStr.includes(q) || deptStr.includes(q);
 
     const matchesRole =
       selectedRole === "ALL" ||
