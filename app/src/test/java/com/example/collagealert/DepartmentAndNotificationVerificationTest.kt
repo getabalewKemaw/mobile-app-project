@@ -1,5 +1,6 @@
 package com.example.collagealert
 
+import com.example.collagealert.data.model.RealtimeAlert
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test

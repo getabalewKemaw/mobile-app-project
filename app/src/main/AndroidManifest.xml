@@ -27,7 +27,7 @@
 
         <!-- Firebase Messaging Service -->
         <service
-            android:name=".MyFirebaseMessagingService"
+            android:name=".notifications.MyFirebaseMessagingService"
             android:exported="false">
             <intent-filter>
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
@@ -36,7 +36,7 @@
 
         <!-- Onboarding Activity - LAUNCHER -->
         <activity
-            android:name=".OnboardingActivity"
+            android:name=".ui.activities.OnboardingActivity"
             android:exported="true"
             android:theme="@style/Theme.CollageAlert">
             <intent-filter>
@@ -47,28 +47,28 @@
 
         <!-- Login Activity -->
         <activity
-            android:name=".LoginActivity"
+            android:name=".ui.activities.LoginActivity"
             android:exported="false"
             android:theme="@style/Theme.CollageAlert" />
 
         <!-- Sign Up Activity -->
         <activity
-            android:name=".SignUpActivity"
+            android:name=".ui.activities.SignUpActivity"
             android:exported="false" />
 
         <!-- Forgot Password Activity -->
         <activity
-            android:name=".ForgotPasswordActivity"
+            android:name=".ui.activities.ForgotPasswordActivity"
             android:exported="false" />
 
         <!-- Student Main Activity -->
         <activity
-            android:name=".MainActivity"
+            android:name=".ui.activities.MainActivity"
             android:exported="false" />
 
         <!-- Announcement Detail Activity -->
         <activity
-            android:name=".AnnouncementDetailActivity"
+            android:name=".ui.activities.AnnouncementDetailActivity"
             android:exported="false" />
 
     </application>

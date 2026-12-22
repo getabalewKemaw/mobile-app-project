@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
@@ -27,20 +28,33 @@ import androidx.compose.ui.unit.sp
 import com.example.collagealert.R
 import com.example.collagealert.ui.theme.*
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SignUpScreen(
-    onSignUpClick: (String, String, String) -> Unit,
+    onSignUpClick: (String, String, String, String) -> Unit,
     onLoginClick: () -> Unit,
     isLoading: Boolean = false,
     errorMessage: String? = null
 ) {
+    val departmentOptions = remember {
+        listOf(
+            "Software Engineering",
+            "Computer Science",
+            "Information Technology",
+            "Data Science",
+            "Other"
+        )
+    }
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
+    var selectedDepartment by remember { mutableStateOf("") }
+    var departmentExpanded by remember { mutableStateOf(false) }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
 
     var nameError by remember { mutableStateOf<String?>(null) }
     var emailError by remember { mutableStateOf<String?>(null) }
+    var departmentError by remember { mutableStateOf<String?>(null) }
     var passwordError by remember { mutableStateOf<String?>(null) }
     var confirmPasswordError by remember { mutableStateOf<String?>(null) }
 
@@ -121,6 +135,77 @@ fun SignUpScreen(
                         errorMessage = emailError ?: (if (errorMessage?.contains("email", ignoreCase = true) == true) errorMessage else null)
                     )
 
+                    // Department Dropdown
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = "Department",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = SlatePrimaryText,
+                            modifier = Modifier.padding(start = 4.dp, bottom = 6.dp)
+                        )
+                        ExposedDropdownMenuBox(
+                            expanded = departmentExpanded,
+                            onExpandedChange = { departmentExpanded = !departmentExpanded }
+                        ) {
+                            OutlinedTextField(
+                                value = selectedDepartment.ifEmpty { "Select your department" },
+                                onValueChange = {},
+                                readOnly = true,
+                                trailingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Default.ArrowDropDown,
+                                        contentDescription = "Select Department",
+                                        tint = RoyalBlue
+                                    )
+                                },
+                                shape = RoundedCornerShape(18.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedContainerColor = Color.White,
+                                    unfocusedContainerColor = Color.White,
+                                    focusedBorderColor = if (departmentError != null) ErrorRed else RoyalBlue,
+                                    unfocusedBorderColor = if (departmentError != null) ErrorRed else SlateBorder,
+                                    focusedTextColor = if (selectedDepartment.isEmpty()) SlateMutedText else SlatePrimaryText,
+                                    unfocusedTextColor = if (selectedDepartment.isEmpty()) SlateMutedText else SlatePrimaryText
+                                ),
+                                modifier = Modifier
+                                    .menuAnchor()
+                                    .fillMaxWidth()
+                            )
+                            ExposedDropdownMenu(
+                                expanded = departmentExpanded,
+                                onDismissRequest = { departmentExpanded = false },
+                                modifier = Modifier.background(Color.White)
+                            ) {
+                                departmentOptions.forEach { dept ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = if (dept == "Other") "Other (All Campus Notices)" else dept,
+                                                fontSize = 14.sp,
+                                                color = SlatePrimaryText
+                                            )
+                                        },
+                                        onClick = {
+                                            selectedDepartment = dept
+                                            departmentError = null
+                                            departmentExpanded = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                        if (departmentError != null) {
+                            Text(
+                                text = departmentError!!,
+                                color = ErrorRed,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(start = 6.dp, top = 4.dp)
+                            )
+                        }
+                    }
+
                     AuthPasswordField(
                         value = password,
                         onValueChange = {
@@ -174,6 +259,10 @@ fun SignUpScreen(
                                 emailError = "Email is required"
                                 isValid = false
                             }
+                            if (selectedDepartment.isEmpty()) {
+                                departmentError = "Please select your department"
+                                isValid = false
+                            }
                             if (password.trim().length < 6) {
                                 passwordError = "Password must be at least 6 characters"
                                 isValid = false
@@ -183,7 +272,8 @@ fun SignUpScreen(
                                 isValid = false
                             }
                             if (isValid) {
-                                onSignUpClick(email.trim(), password.trim(), name.trim())
+                                val resolvedDept = if (selectedDepartment == "Other") "ALL" else selectedDepartment
+                                onSignUpClick(email.trim(), password.trim(), name.trim(), resolvedDept)
                             }
                         },
                         enabled = !isLoading,
@@ -241,7 +331,7 @@ fun SignUpScreen(
 @Composable
 fun SignUpScreenPreview() {
     SignUpScreen(
-        onSignUpClick = { _, _, _ -> },
+        onSignUpClick = { _, _, _, _ -> },
         onLoginClick = {}
     )
 }
