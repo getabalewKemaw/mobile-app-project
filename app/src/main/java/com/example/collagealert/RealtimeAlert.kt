@@ -1,30 +1,49 @@
 package com.example.collagealert
 
+/**
+ * Unified Announcement schema used across Firebase Realtime Database (/announcements),
+ * Admin publication, and Student feed sync.
+ */
 data class RealtimeAlert(
     val id: String = "",
     val title: String = "",
     val message: String = "",
+    val category: String = "GENERAL",
     val type: String = "GENERAL",
     val priority: String = "NORMAL",
     val timestamp: Long = System.currentTimeMillis(),
+    val author: String = "",
     val createdBy: String = "",
     val createdByName: String = "",
+    val targetDepartment: String = "ALL",
     val targetAudience: String = "ALL",
+    val attachmentUrl: String = "",
     val likes: Map<String, Boolean> = emptyMap(),
     val dislikes: Map<String, Boolean> = emptyMap(),
     val comments: Map<String, Comment> = emptyMap()
 ) {
-    fun toAlertData(): AlertData {
+    val displayCategory: String
+        get() = if (category.isNotBlank() && category != "GENERAL") category else type
+
+    val displayAuthor: String
+        get() = if (author.isNotBlank()) author else if (createdByName.isNotBlank()) createdByName else createdBy
+
+    val displayDepartment: String
+        get() = if (targetDepartment.isNotBlank() && targetDepartment != "ALL") targetDepartment else targetAudience
+
+    fun toAlertData(isRead: Boolean = false): AlertData {
+        val cat = displayCategory
         return AlertData(
             id = id,
             title = title,
             message = message,
-            type = when (type) {
+            type = when (cat) {
                 "EXAM" -> AlertType.EXAM
                 "SEMINAR" -> AlertType.SEMINAR
                 "HOLIDAY" -> AlertType.HOLIDAY
                 "NOTICE" -> AlertType.NOTICE
                 "URGENT" -> AlertType.URGENT
+                "NEWS" -> AlertType.NEWS
                 else -> AlertType.GENERAL
             },
             priority = when (priority) {
@@ -34,8 +53,10 @@ data class RealtimeAlert(
                 else -> Priority.NORMAL
             },
             timestamp = timestamp,
-            isRead = false,
-            createdBy = createdByName
+            isRead = isRead,
+            createdBy = displayAuthor,
+            targetDepartment = displayDepartment,
+            attachmentUrl = attachmentUrl
         )
     }
 }

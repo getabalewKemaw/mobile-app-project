@@ -11,8 +11,11 @@ import androidx.lifecycle.LiveData
 @Dao
 interface AlertDao {
 
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(alert: AlertEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(alerts: List<AlertEntity>)
 
     @Update
     suspend fun update(alert: AlertEntity)
@@ -32,8 +35,14 @@ interface AlertDao {
     @Query("SELECT * FROM alerts WHERE id = :id LIMIT 1")
     suspend fun getAlertById(id: String): AlertEntity?
 
-    @Query("SELECT * FROM alerts WHERE timestamp = :timestamp AND title = :title LIMIT 1")
-    suspend fun getAlertByTimestampAndTitle(timestamp: Long, title: String): AlertEntity?
+    @Query("UPDATE alerts SET isRead = 1 WHERE id = :id")
+    suspend fun markAsRead(id: String)
+
+    @Query("UPDATE alerts SET isRead = 0 WHERE id = :id")
+    suspend fun markAsUnread(id: String)
+
+    @Query("UPDATE alerts SET isRead = :isRead WHERE id = :id")
+    suspend fun updateReadStatus(id: String, isRead: Boolean)
 
     @Query("UPDATE alerts SET isDeleted = 1 WHERE id = :id")
     suspend fun softDelete(id: String)

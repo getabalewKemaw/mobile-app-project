@@ -4,9 +4,9 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.collagealert.databinding.FragmentAdminAlertsBinding
@@ -39,8 +39,23 @@ class AdminAlertsFragment : Fragment() {
         database = FirebaseDatabase.getInstance().reference
 
         setupRecyclerView()
+        setupDepartmentDropdown()
         setupClickListeners()
         loadNotices()
+    }
+
+    private fun setupDepartmentDropdown() {
+        val departments = arrayOf(
+            "ALL",
+            "Software Engineering",
+            "Computer Science",
+            "Data Science",
+            "Information Technology",
+            "Information Science"
+        )
+        val adapter = ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, departments)
+        binding.departmentAutoComplete.setAdapter(adapter)
+        binding.departmentAutoComplete.setText(departments[0], false)
     }
 
     private fun setupRecyclerView() {
@@ -55,7 +70,7 @@ class AdminAlertsFragment : Fragment() {
     }
 
     private fun loadNotices() {
-        database.child("notices").orderByChild("timestamp")
+        database.child("announcements").orderByChild("timestamp")
             .addValueEventListener(object : ValueEventListener {
                 override fun onDataChange(snapshot: DataSnapshot) {
                     noticesList.clear()
@@ -81,7 +96,7 @@ class AdminAlertsFragment : Fragment() {
     }
 
     private fun deleteNotice(notice: RealtimeAlert) {
-        database.child("notices").child(notice.id).removeValue()
+        database.child("announcements").child(notice.id).removeValue()
             .addOnSuccessListener { Toast.makeText(requireContext(), "Notice deleted", Toast.LENGTH_SHORT).show() }
     }
 
@@ -128,13 +143,28 @@ class AdminAlertsFragment : Fragment() {
             else -> "LOW"
         }
 
+        val targetDept = binding.departmentAutoComplete.text.toString().trim().ifEmpty { "ALL" }
+
         binding.progressBar.visibility = View.VISIBLE
         binding.sendAlertButton.isEnabled = false
 
-        val alertId = database.child("notices").push().key ?: return
-        val alert = RealtimeAlert(alertId, title, message, type, priority, System.currentTimeMillis(), auth.currentUser?.uid ?: "", "Admin")
+        val alertId = database.child("announcements").push().key ?: return
+        val alert = RealtimeAlert(
+            id = alertId,
+            title = title,
+            message = message,
+            category = type,
+            type = type,
+            priority = priority,
+            timestamp = System.currentTimeMillis(),
+            author = "Admin",
+            createdBy = auth.currentUser?.uid ?: "",
+            createdByName = "Admin",
+            targetDepartment = targetDept,
+            targetAudience = targetDept
+        )
 
-        database.child("notices").child(alertId).setValue(alert)
+        database.child("announcements").child(alertId).setValue(alert)
             .addOnSuccessListener {
                 NotificationHelper.broadcastNotice(title, message, alertId)
                 Toast.makeText(requireContext(), "✅ Alert Sent!", Toast.LENGTH_SHORT).show()
