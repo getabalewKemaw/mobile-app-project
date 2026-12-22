@@ -6,21 +6,24 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.OnBackPressedCallback
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
-import androidx.fragment.app.Fragment
-import com.example.collagealert.databinding.ActivityMainBinding
+import androidx.fragment.app.FragmentActivity
+import com.example.collagealert.ui.MainTabScreen
+import com.example.collagealert.ui.SettingsScreen
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.*
 import com.google.firebase.messaging.FirebaseMessaging
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : FragmentActivity() {
 
-    private lateinit var binding: ActivityMainBinding
     private lateinit var auth: FirebaseAuth
     private lateinit var database: DatabaseReference
 
@@ -36,8 +39,6 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityMainBinding.inflate(layoutInflater)
-        setContentView(binding.root)
 
         auth = FirebaseAuth.getInstance()
         database = FirebaseDatabase.getInstance().reference
@@ -47,16 +48,75 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        setupNavigation()
-        setupBackNavigation()
         updateFCMToken()
         requestNotificationPermission()
         startNotificationListener()
         handleDeepLinkIntent(intent)
 
-        if (savedInstanceState == null) {
-            replaceFragment(AlertsFragment())
+        setContent {
+            var selectedTabId by remember { mutableStateOf(R.id.navigation_alerts) }
+
+            MainTabScreen(
+                currentTabId = selectedTabId,
+                onTabSelected = { newTabId ->
+                    selectedTabId = newTabId
+                }
+            ) {
+                when (selectedTabId) {
+                    R.id.navigation_alerts -> {
+                        FragmentContainerView(AlertsFragment())
+                    }
+                    R.id.navigation_news -> {
+                        FragmentContainerView(NewsFragment())
+                    }
+                    R.id.navigation_notifications -> {
+                        FragmentContainerView(NotificationFragment())
+                    }
+                    R.id.navigation_settings -> {
+                        val userName = remember { mutableStateOf("Student") }
+                        val userEmail = auth.currentUser?.email ?: ""
+
+                        LaunchedEffect(Unit) {
+                            val uid = auth.currentUser?.uid ?: return@LaunchedEffect
+                            database.child("users").child(uid).child("name").get()
+                                .addOnSuccessListener { snapshot ->
+                                    val name = snapshot.getValue(String::class.java)
+                                    if (!name.isNullOrBlank()) {
+                                        userName.value = name
+                                    } else if (userEmail.isNotEmpty()) {
+                                        userName.value = userEmail.substringBefore("@").replaceFirstChar { it.uppercase() }
+                                    }
+                                }
+                        }
+
+                        SettingsScreen(
+                            userName = userName.value,
+                            userEmail = userEmail,
+                            onEditNameClick = {},
+                            onChangePasswordClick = {},
+                            onLogoutClick = {
+                                auth.signOut()
+                                navigateToLogin()
+                            }
+                        )
+                    }
+                }
+            }
         }
+    }
+
+    @Composable
+    private fun FragmentContainerView(fragment: androidx.fragment.app.Fragment) {
+        AndroidView(
+            factory = { context ->
+                android.widget.FrameLayout(context).apply {
+                    id = android.view.View.generateViewId()
+                    supportFragmentManager.beginTransaction()
+                        .replace(id, fragment)
+                        .commit()
+                }
+            }
+        )
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -82,48 +142,6 @@ class MainActivity : AppCompatActivity() {
             )
             AnnouncementDetailActivity.start(this, dummyAlert)
         }
-    }
-
-    private fun setupNavigation() {
-        binding.bottomNavigation.setOnItemSelectedListener { item ->
-            when (item.itemId) {
-                R.id.navigation_alerts -> {
-                    replaceFragment(AlertsFragment())
-                    true
-                }
-                R.id.navigation_news -> {
-                    replaceFragment(NewsFragment())
-                    true
-                }
-                R.id.navigation_notifications -> {
-                    replaceFragment(NotificationFragment())
-                    true
-                }
-                R.id.navigation_settings -> {
-                    replaceFragment(SettingsFragment())
-                    true
-                }
-                else -> false
-            }
-        }
-    }
-
-    private fun setupBackNavigation() {
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                if (binding.bottomNavigation.selectedItemId != R.id.navigation_alerts) {
-                    binding.bottomNavigation.selectedItemId = R.id.navigation_alerts
-                } else {
-                    finish()
-                }
-            }
-        })
-    }
-
-    private fun replaceFragment(fragment: Fragment) {
-        supportFragmentManager.beginTransaction()
-            .replace(R.id.nav_host_fragment, fragment)
-            .commit()
     }
 
     private fun navigateToLogin() {
