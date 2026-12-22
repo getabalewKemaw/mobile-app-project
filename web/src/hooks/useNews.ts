@@ -95,6 +95,17 @@ export function useNews() {
     }
   };
 
+  const deleteReply = async (newsId: string, commentId: string, replyId: string) => {
+    setError(null);
+    try {
+      await remove(ref(database, `news/${newsId}/comments/${commentId}/replies/${replyId}`));
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to delete reply";
+      setError(msg);
+      throw err;
+    }
+  };
+
   return {
     newsList,
     loading,
@@ -102,5 +113,6 @@ export function useNews() {
     createNewsPost,
     deleteNewsPost,
     deleteComment,
+    deleteReply,
   };
 }

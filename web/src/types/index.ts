@@ -1,12 +1,22 @@
 export type CategoryType = "EXAM" | "SEMINAR" | "HOLIDAY" | "NOTICE" | "URGENT" | "GENERAL" | "NEWS";
 export type PriorityType = "HIGH" | "MEDIUM" | "LOW" | "NORMAL";
 
+export interface CommentReply {
+  id: string;
+  userId: string;
+  userName: string;
+  text: string;
+  timestamp: number;
+}
+
 export interface Comment {
   id: string;
   userId: string;
   userName: string;
   text: string;
   timestamp: number;
+  likes?: Record<string, boolean>;
+  replies?: Record<string, CommentReply>;
 }
 
 export interface RealtimeAlert {
@@ -23,6 +33,7 @@ export interface RealtimeAlert {
   targetDepartment: string;
   targetAudience: string;
   attachmentUrl?: string;
+  eventTime?: number;
   likes?: Record<string, boolean>;
   dislikes?: Record<string, boolean>;
   comments?: Record<string, Comment>;
@@ -35,6 +46,7 @@ export interface UserProfile {
   role: "admin" | "student";
   department?: string;
   fcmToken?: string;
+  isActive?: boolean;
 }
 
 export interface AppNotification {

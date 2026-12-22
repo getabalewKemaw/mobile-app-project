@@ -26,6 +26,7 @@ export default function AnnouncementsManagementPage() {
   const [priority, setPriority] = useState("NORMAL");
   const [targetDept, setTargetDept] = useState("ALL");
   const [attachmentUrl, setAttachmentUrl] = useState("");
+  const [eventDateTime, setEventDateTime] = useState("");
 
   const [isPublishing, setIsPublishing] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
@@ -50,6 +51,7 @@ export default function AnnouncementsManagementPage() {
         priority,
         targetDepartment: targetDept,
         attachmentUrl: attachmentUrl.trim(),
+        eventTime: eventDateTime ? new Date(eventDateTime).getTime() : undefined,
         createdBy: user?.uid || "admin",
         createdByName: userProfile?.name || "Admin",
       });
@@ -58,6 +60,7 @@ export default function AnnouncementsManagementPage() {
       setTitle("");
       setMessage("");
       setAttachmentUrl("");
+      setEventDateTime("");
       setCategory("GENERAL");
       setPriority("NORMAL");
       setTargetDept("ALL");
@@ -191,6 +194,21 @@ export default function AnnouncementsManagementPage() {
                 <option value="Information Technology">Information Technology</option>
                 <option value="Information Science">Information Science</option>
               </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                Event / Exam Date & Time (Optional)
+              </label>
+              <input
+                type="datetime-local"
+                value={eventDateTime}
+                onChange={(e) => setEventDateTime(e.target.value)}
+                className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:bg-white"
+              />
+              <p className="text-[11px] text-slate-400 mt-1">
+                If set, students also receive a reminder 2 minutes before this time.
+              </p>
             </div>
 
             <div>

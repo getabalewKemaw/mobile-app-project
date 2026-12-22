@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
+import ConfirmModal from "@/components/ConfirmModal";
 import { useNews } from "@/hooks/useNews";
 import { useAuth } from "@/context/AuthContext";
 import { RealtimeAlert, Comment } from "@/types";
@@ -18,12 +19,19 @@ import {
 
 export default function NewsModerationPage() {
   const { user, userProfile } = useAuth();
-  const { newsList, loading, createNewsPost, deleteNewsPost, deleteComment } = useNews();
+  const { newsList, loading, createNewsPost, deleteNewsPost, deleteComment, deleteReply } = useNews();
 
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
   const [isPosting, setIsPosting] = useState(false);
-  const [activeCommentPost, setActiveCommentPost] = useState<RealtimeAlert | null>(null);
+  const [activeCommentPostId, setActiveCommentPostId] = useState<string | null>(null);
+  const [confirmModal, setConfirmModal] = useState<{
+    title: string;
+    message: string;
+    onConfirm: () => Promise<void>;
+  } | null>(null);
+
+  const activeCommentPost = newsList.find((n) => n.id === activeCommentPostId) || null;
 
   const handlePostNews = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,16 +54,34 @@ export default function NewsModerationPage() {
     }
   };
 
-  const handleDeleteNews = async (id: string) => {
-    if (confirm("Delete this news post and all its comments?")) {
-      await deleteNewsPost(id);
-    }
+  const handleDeleteNews = (id: string) => {
+    setConfirmModal({
+      title: "Delete News Post",
+      message: "Are you sure you want to delete this news post and all its comments?",
+      onConfirm: async () => {
+        await deleteNewsPost(id);
+      },
+    });
   };
 
-  const handleDeleteComment = async (newsId: string, commentId: string) => {
-    if (confirm("Delete this comment?")) {
-      await deleteComment(newsId, commentId);
-    }
+  const handleDeleteComment = (newsId: string, commentId: string) => {
+    setConfirmModal({
+      title: "Delete Comment",
+      message: "Are you sure you want to delete this comment and any replies?",
+      onConfirm: async () => {
+        await deleteComment(newsId, commentId);
+      },
+    });
+  };
+
+  const handleDeleteReply = (newsId: string, commentId: string, replyId: string) => {
+    setConfirmModal({
+      title: "Delete Reply",
+      message: "Are you sure you want to delete this reply?",
+      onConfirm: async () => {
+        await deleteReply(newsId, commentId, replyId);
+      },
+    });
   };
 
   return (
@@ -169,7 +195,7 @@ export default function NewsModerationPage() {
                     </div>
 
                     <button
-                      onClick={() => setActiveCommentPost(item)}
+                      onClick={() => setActiveCommentPostId(item.id)}
                       className="flex items-center gap-1.5 font-semibold text-indigo-600 hover:text-indigo-700 hover:underline"
                     >
                       <MessageSquare className="w-4 h-4" /> {commentsList.length} Comments
@@ -192,7 +218,7 @@ export default function NewsModerationPage() {
                 <p className="text-xs text-slate-500 line-clamp-1">{activeCommentPost.title}</p>
               </div>
               <button
-                onClick={() => setActiveCommentPost(null)}
+                onClick={() => setActiveCommentPostId(null)}
                 className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition"
               >
                 <X className="w-5 h-5" />
@@ -210,7 +236,7 @@ export default function NewsModerationPage() {
                       key={commentKey}
                       className="p-3 bg-slate-50 border border-slate-200/70 rounded-xl flex items-start justify-between gap-3 text-xs"
                     >
-                      <div>
+                      <div className="flex-1">
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-slate-900">{comment.userName}</span>
                           <span className="text-[10px] text-slate-400">
@@ -218,6 +244,29 @@ export default function NewsModerationPage() {
                           </span>
                         </div>
                         <p className="text-slate-700 mt-1">{comment.text}</p>
+
+                        {comment.replies && Object.keys(comment.replies).length > 0 && (
+                          <div className="mt-2.5 pl-3 border-l-2 border-indigo-100 space-y-2">
+                            {Object.keys(comment.replies).map((replyKey) => {
+                              const reply = comment.replies![replyKey];
+                              return (
+                                <div key={replyKey} className="flex items-start justify-between gap-2 bg-white p-2 rounded-lg border border-slate-100">
+                                  <div>
+                                    <span className="font-semibold text-slate-800">{reply.userName}</span>
+                                    <p className="text-slate-600 mt-0.5">{reply.text}</p>
+                                  </div>
+                                  <button
+                                    onClick={() => handleDeleteReply(activeCommentPost.id, commentKey, replyKey)}
+                                    className="p-1 text-slate-400 hover:text-rose-600 rounded transition shrink-0"
+                                    title="Delete Reply"
+                                  >
+                                    <Trash2 className="w-3 h-3" />
+                                  </button>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
                       </div>
 
                       <button
@@ -234,6 +283,19 @@ export default function NewsModerationPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {confirmModal && (
+        <ConfirmModal
+          title={confirmModal.title}
+          message={confirmModal.message}
+          onCancel={() => setConfirmModal(null)}
+          onConfirm={async () => {
+            const fn = confirmModal.onConfirm;
+            setConfirmModal(null);
+            await fn();
+          }}
+        />
       )}
     </DashboardLayout>
   );

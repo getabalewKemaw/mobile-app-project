@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ref, onValue } from "firebase/database";
+import { ref, onValue, update, remove } from "firebase/database";
 import { database } from "@/lib/firebase";
 import { UserProfile } from "@/types";
 
@@ -35,6 +35,28 @@ export function useUsers() {
     return () => unsubscribe();
   }, []);
 
+  const toggleUserActive = async (uid: string, nextActive: boolean) => {
+    setError(null);
+    try {
+      await update(ref(database, `users/${uid}`), { isActive: nextActive });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to update user status";
+      setError(msg);
+      throw err;
+    }
+  };
+
+  const deleteUser = async (uid: string) => {
+    setError(null);
+    try {
+      await remove(ref(database, `users/${uid}`));
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to delete user";
+      setError(msg);
+      throw err;
+    }
+  };
+
   const studentsCount = users.filter((u) => u.role === "student" || !u.role).length;
   const adminsCount = users.filter((u) => u.role === "admin").length;
   const activeFcmTokensCount = users.filter((u) => !!u.fcmToken).length;
@@ -46,5 +68,7 @@ export function useUsers() {
     studentsCount,
     adminsCount,
     activeFcmTokensCount,
+    toggleUserActive,
+    deleteUser,
   };
 }

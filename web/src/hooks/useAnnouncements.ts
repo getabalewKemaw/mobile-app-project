@@ -10,6 +10,7 @@ export interface CreateAnnouncementInput {
   priority: string;
   targetDepartment: string;
   attachmentUrl?: string;
+  eventTime?: number;
   createdBy: string;
   createdByName: string;
 }
@@ -66,7 +67,8 @@ export function useAnnouncements() {
         createdByName: input.createdByName,
         targetDepartment: input.targetDepartment,
         targetAudience: input.targetDepartment,
-        attachmentUrl: input.attachmentUrl?.trim() || ""
+        attachmentUrl: input.attachmentUrl?.trim() || "",
+        ...(input.eventTime ? { eventTime: input.eventTime } : {})
       };
 
       await set(newRef, alertPayload);
