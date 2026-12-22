@@ -2,11 +2,10 @@ package com.example.collagealert.ui
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -48,44 +47,54 @@ fun NoticeDetailScreen(
         else -> Icons.Default.Notifications
     }
 
-    val iconColor = when (alert.type) {
-        AlertType.EXAM -> Color(0xFF2563EB)
-        AlertType.SEMINAR -> Color(0xFF8B5CF6)
-        AlertType.HOLIDAY -> Color(0xFF10B981)
-        AlertType.URGENT -> Color(0xFFEF4444)
-        else -> RoyalBlue
+    val (iconTint, iconBg) = when (alert.type) {
+        AlertType.EXAM -> Color(0xFF2563EB) to Color(0xFFEFF6FF)
+        AlertType.SEMINAR -> Color(0xFF7C3AED) to Color(0xFFF5F3FF)
+        AlertType.HOLIDAY -> EmeraldSuccess to EmeraldBg
+        AlertType.URGENT -> ErrorRed to ErrorBg
+        else -> RoyalBlue to IceBlue
     }
 
     CollageAlertTheme {
         Scaffold(
             topBar = {
                 TopAppBar(
-                    title = { Text(text = "Announcement Details", fontWeight = FontWeight.Bold) },
+                    title = {
+                        Text(
+                            text = "Announcement",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp,
+                            color = SlatePrimaryText
+                        )
+                    },
                     navigationIcon = {
                         IconButton(onClick = onBackClick) {
-                            Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = RoyalBlue)
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                tint = RoyalBlue
+                            )
                         }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = SlateBackground)
                 )
             },
-            containerColor = MaterialTheme.colorScheme.background
+            containerColor = SlateBackground
         ) { innerPadding ->
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
                     .verticalScroll(rememberScrollState())
-                    .padding(20.dp),
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Main Notice Detail Card
-                Card(
+                Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                    border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0x121E3A8A), Color(0x121E3A8A))))
+                    color = Color.White,
+                    border = BorderStroke(1.dp, SlateBorder),
+                    shadowElevation = 2.dp
                 ) {
                     Column(modifier = Modifier.padding(20.dp)) {
                         Row(
@@ -97,52 +106,49 @@ fun NoticeDetailScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(48.dp)
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .background(IceBlue),
+                                        .clip(RoundedCornerShape(15.dp))
+                                        .background(iconBg),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = categoryIcon,
                                         contentDescription = alert.typeLabel,
-                                        tint = iconColor,
+                                        tint = iconTint,
                                         modifier = Modifier.size(24.dp)
                                     )
                                 }
 
-                                Spacer(modifier = Modifier.width(12.dp))
+                                Spacer(modifier = Modifier.width(10.dp))
 
-                                Column {
-                                    Surface(
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = IceBlue
-                                    ) {
-                                        Text(
-                                            text = alert.typeLabel.uppercase(),
-                                            color = RoyalBlue,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                        )
-                                    }
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = iconBg
+                                ) {
+                                    Text(
+                                        text = alert.typeLabel.uppercase(),
+                                        color = iconTint,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    )
                                 }
                             }
 
-                            // Priority Tag
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(50),
                                 color = when (alert.priority) {
-                                    Priority.HIGH -> Color(0xFFFEF2F2)
-                                    Priority.MEDIUM -> Color(0xFFFFFBEB)
-                                    Priority.LOW -> Color(0xFFECFDF5)
+                                    Priority.HIGH -> ErrorBg
+                                    Priority.MEDIUM -> AmberBg
+                                    Priority.LOW -> EmeraldBg
                                     else -> IceBlue
                                 }
                             ) {
                                 Text(
                                     text = alert.priorityLabel,
                                     color = when (alert.priority) {
-                                        Priority.HIGH -> Color(0xFFEF4444)
-                                        Priority.MEDIUM -> Color(0xFFD97706)
-                                        Priority.LOW -> Color(0xFF10B981)
+                                        Priority.HIGH -> ErrorRed
+                                        Priority.MEDIUM -> AmberWarning
+                                        Priority.LOW -> EmeraldSuccess
                                         else -> RoyalBlue
                                     },
                                     fontSize = 11.sp,
@@ -152,12 +158,12 @@ fun NoticeDetailScreen(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(18.dp))
 
                         Text(
                             text = alert.title,
                             fontSize = 22.sp,
-                            fontWeight = FontWeight.Black,
+                            fontWeight = FontWeight.ExtraBold,
                             color = SlatePrimaryText,
                             lineHeight = 28.sp
                         )
@@ -167,29 +173,30 @@ fun NoticeDetailScreen(
                         Text(
                             text = alert.formattedTime,
                             fontSize = 12.sp,
-                            color = SlateSecondaryText
+                            color = SlateMutedText,
+                            fontWeight = FontWeight.Medium
                         )
 
                         HorizontalDivider(
                             modifier = Modifier.padding(vertical = 16.dp),
-                            color = Color(0x10000000)
+                            color = SlateBorder
                         )
 
                         Text(
                             text = alert.message,
                             fontSize = 15.sp,
-                            color = SlatePrimaryText,
+                            color = SlateSecondaryText,
                             lineHeight = 24.sp
                         )
 
                         if (alert.targetDepartment.isNotBlank() && !alert.targetDepartment.equals("ALL", ignoreCase = true)) {
-                            Spacer(modifier = Modifier.height(16.dp))
+                            Spacer(modifier = Modifier.height(18.dp))
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
                                 color = IceBlue
                             ) {
                                 Text(
-                                    text = "Target Department: ${alert.targetDepartment}",
+                                    text = "Department: ${alert.targetDepartment}",
                                     color = RoyalBlue,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
@@ -200,7 +207,6 @@ fun NoticeDetailScreen(
                     }
                 }
 
-                // Attachment Button
                 if (alert.attachmentUrl.isNotBlank()) {
                     Button(
                         onClick = {
@@ -209,15 +215,18 @@ fun NoticeDetailScreen(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(56.dp),
-                        shape = RoundedCornerShape(20.dp),
+                            .height(54.dp),
+                        shape = RoundedCornerShape(18.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = RoyalBlue)
                     ) {
-                        Text(text = "View Attachment (PDF / Link)", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text(
+                            text = "Open Attachment",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp
+                        )
                     }
                 }
 
-                // Share Action Button
                 OutlinedButton(
                     onClick = {
                         val shareIntent = Intent(Intent.ACTION_SEND).apply {
@@ -229,12 +238,24 @@ fun NoticeDetailScreen(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp),
-                    shape = RoundedCornerShape(20.dp)
+                        .height(54.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    border = BorderStroke(1.dp, SlateBorder),
+                    colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White)
                 ) {
-                    Icon(imageVector = Icons.Default.Share, contentDescription = "Share", tint = RoyalBlue)
+                    Icon(
+                        imageVector = Icons.Default.Share,
+                        contentDescription = "Share",
+                        tint = RoyalBlue,
+                        modifier = Modifier.size(18.dp)
+                    )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = "Share Announcement", color = RoyalBlue, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text(
+                        text = "Share Announcement",
+                        color = SlatePrimaryText,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp
+                    )
                 }
             }
         }

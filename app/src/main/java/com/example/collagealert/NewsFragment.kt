@@ -55,10 +55,15 @@ class NewsFragment : Fragment() {
             override fun onDataChange(snapshot: DataSnapshot) {
                 val list = mutableListOf<RealtimeAlert>()
                 for (child in snapshot.children) {
-                    child.getValue(RealtimeAlert::class.java)?.let { list.add(it) }
+                    try {
+                        child.getValue(RealtimeAlert::class.java)?.let { alert ->
+                            val id = alert.id.ifBlank { child.key ?: "" }
+                            list.add(if (id != alert.id) alert.copy(id = id) else alert)
+                        }
+                    } catch (_: Exception) {}
                 }
                 newsList.clear()
-                newsList.addAll(list.reversed())
+                newsList.addAll(list.sortedByDescending { it.timestamp })
             }
 
             override fun onCancelled(error: DatabaseError) {}

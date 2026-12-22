@@ -29,8 +29,8 @@
         <item name="colorOnSurfaceVariant">@color/on_surface_variant</item>
 
         <!-- Font -->
-        <item name="fontFamily">sans-serif</item>
-        <item name="android:fontFamily">sans-serif</item>
+        <item name="fontFamily">@font/lexend</item>
+        <item name="android:fontFamily">@font/lexend</item>
 
         <!-- Custom styles -->
         <item name="materialCardViewStyle">@style/Widget.CollageAlert.CardView</item>

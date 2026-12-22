@@ -1,13 +1,16 @@
 package com.example.collagealert.ui
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import com.example.collagealert.R
 import com.example.collagealert.ui.components.FloatingPillBottomNav
 import com.example.collagealert.ui.theme.CollageAlertTheme
+import com.example.collagealert.ui.theme.SlateBackground
 
 @Composable
 fun MainTabScreen(
@@ -17,7 +20,8 @@ fun MainTabScreen(
 ) {
     CollageAlertTheme {
         Scaffold(
-            containerColor = Color(0xFFF8FAFC),
+            containerColor = SlateBackground,
+            contentWindowInsets = WindowInsets.safeDrawing,
             bottomBar = {
                 FloatingPillBottomNav(
                     selectedItemId = currentTabId,

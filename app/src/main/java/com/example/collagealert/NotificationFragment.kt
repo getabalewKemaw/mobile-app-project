@@ -16,7 +16,10 @@ class NotificationFragment : Fragment() {
 
     private lateinit var auth: FirebaseAuth
     private lateinit var database: DatabaseReference
-    private var notificationsListener: ValueEventListener? = null
+    private var userNotifListener: ValueEventListener? = null
+    private var globalNotifListener: ValueEventListener? = null
+    private val userNotifMap = mutableMapOf<String, AppNotification>()
+    private val globalNotifMap = mutableMapOf<String, AppNotification>()
     private val notificationsList = mutableStateListOf<AppNotification>()
 
     override fun onCreateView(
@@ -28,8 +31,9 @@ class NotificationFragment : Fragment() {
         val uid = auth.currentUser?.uid
         database = FirebaseDatabase.getInstance().reference
 
+        fetchGlobalNotifications()
         if (uid != null) {
-            fetchNotifications(uid)
+            fetchUserNotifications(uid)
         }
 
         return ComposeView(requireContext()).apply {
@@ -54,21 +58,57 @@ class NotificationFragment : Fragment() {
         }
     }
 
-    private fun fetchNotifications(uid: String) {
-        val notifRef = database.child("users").child(uid).child("notifications")
-        notificationsListener = object : ValueEventListener {
+    private fun fetchGlobalNotifications() {
+        val globalRef = database.child("global_notifications")
+        globalNotifListener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
-                val list = mutableListOf<AppNotification>()
+                globalNotifMap.clear()
                 for (child in snapshot.children) {
-                    child.getValue(AppNotification::class.java)?.let { list.add(it) }
+                    try {
+                        child.getValue(AppNotification::class.java)?.let { notif ->
+                            val key = notif.id.ifBlank { child.key ?: "" }
+                            if (key.isNotBlank()) {
+                                globalNotifMap[key] = notif.copy(id = key)
+                            }
+                        }
+                    } catch (_: Exception) {}
                 }
-                notificationsList.clear()
-                notificationsList.addAll(list.sortedByDescending { it.timestamp })
+                rebuildNotificationsList()
             }
 
             override fun onCancelled(error: DatabaseError) {}
         }
-        notifRef.addValueEventListener(notificationsListener!!)
+        globalRef.addValueEventListener(globalNotifListener!!)
+    }
+
+    private fun fetchUserNotifications(uid: String) {
+        val notifRef = database.child("users").child(uid).child("notifications")
+        userNotifListener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                userNotifMap.clear()
+                for (child in snapshot.children) {
+                    try {
+                        child.getValue(AppNotification::class.java)?.let { notif ->
+                            val key = notif.id.ifBlank { child.key ?: "" }
+                            if (key.isNotBlank()) {
+                                userNotifMap[key] = notif.copy(id = key)
+                            }
+                        }
+                    } catch (_: Exception) {}
+                }
+                rebuildNotificationsList()
+            }
+
+            override fun onCancelled(error: DatabaseError) {}
+        }
+        notifRef.addValueEventListener(userNotifListener!!)
+    }
+
+    private fun rebuildNotificationsList() {
+        val merged = LinkedHashMap<String, AppNotification>(globalNotifMap)
+        merged.putAll(userNotifMap)
+        notificationsList.clear()
+        notificationsList.addAll(merged.values.sortedByDescending { it.timestamp })
     }
 
     private fun markAsRead(notification: AppNotification) {
@@ -78,7 +118,10 @@ class NotificationFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
-        notificationsListener?.let {
+        globalNotifListener?.let {
+            database.child("global_notifications").removeEventListener(it)
+        }
+        userNotifListener?.let {
             val uid = auth.currentUser?.uid
             if (uid != null) {
                 database.child("users").child(uid).child("notifications").removeEventListener(it)

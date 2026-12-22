@@ -73,32 +73,7 @@ class MainActivity : FragmentActivity() {
                         FragmentContainerView(NotificationFragment())
                     }
                     R.id.navigation_settings -> {
-                        val userName = remember { mutableStateOf("Student") }
-                        val userEmail = auth.currentUser?.email ?: ""
-
-                        LaunchedEffect(Unit) {
-                            val uid = auth.currentUser?.uid ?: return@LaunchedEffect
-                            database.child("users").child(uid).child("name").get()
-                                .addOnSuccessListener { snapshot ->
-                                    val name = snapshot.getValue(String::class.java)
-                                    if (!name.isNullOrBlank()) {
-                                        userName.value = name
-                                    } else if (userEmail.isNotEmpty()) {
-                                        userName.value = userEmail.substringBefore("@").replaceFirstChar { it.uppercase() }
-                                    }
-                                }
-                        }
-
-                        SettingsScreen(
-                            userName = userName.value,
-                            userEmail = userEmail,
-                            onEditNameClick = {},
-                            onChangePasswordClick = {},
-                            onLogoutClick = {
-                                auth.signOut()
-                                navigateToLogin()
-                            }
-                        )
+                        FragmentContainerView(SettingsFragment())
                     }
                 }
             }
