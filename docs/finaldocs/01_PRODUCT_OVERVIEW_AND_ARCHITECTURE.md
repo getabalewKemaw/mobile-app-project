@@ -16,17 +16,18 @@ It consists of **two connected applications** sharing a single **Firebase** back
 
 ## 2. Core Features
 - **Secure Onboarding & Verified Authentication:**
-  - 4-step onboarding (`OnboardingActivity` / `OnboardingScreen`), Login, Sign Up, and Forgot Password flows.
-  - Mandatory **email verification** (`isEmailVerified`) before accessing the main app.
+  - 4-step onboarding (`OnboardingActivity` / `OnboardingScreen`) persisted in `SharedPreferences("Settings")` across logouts, plus Login, Sign Up (with Department dropdown: 4 departments + `Other` → `"ALL"`), and Forgot Password flows.
+  - Mandatory **email verification** (`isEmailVerified`) and **active-account check** (`isActive`) before accessing the main app.
   - Role lookup from Firebase RTDB (`/users/{uid}/role`).
 - **Smart Alerts Hub (`Alerts` Tab):**
   - Personalized student greeting, unread counter, and **Campus Pulse** spotlight card.
-  - Live search across titles and messages + category filter pills (`All`, `Exam`, `Seminar`, `Holiday`, `Notice`, `Urgent`).
+  - Live search, category filter pills (`All`, `Exam`, `Seminar`, `Holiday`, `Notice`, `Urgent`), and SQL-level **Priority Sort** toggle (`Urgent First` vs `Newest`).
+  - Optional **2-minute pre-event reminder** (`WorkManager` `ReminderWorker`) for announcements with an `eventTime`.
   - Priority badges (`HIGH`, `MEDIUM`, `LOW`, `NORMAL`), `NEW`/`READ` status synced across devices via `/users/{uid}/read_alerts`.
   - Long-press context menu (View Details, Mark Read/Unread, Soft Delete), Statistics dialog, and Clear History.
-  - Attachment support (opens PDF/web links) and native Android Share sheet in `NoticeDetailScreen`.
+  - **In-app Document / PDF Preview** (`WebView` + Google Docs viewer fallback) and native Android Share sheet in `NoticeDetailScreen`.
 - **Interactive Campus Feed (`Campus` Tab):**
-  - Real-time feed from `/news` with Likes, Dislikes (mutually exclusive), Comments (`AlertDialog` + nested `/comments` map), Share, and author-only Delete.
+  - Real-time feed from `/news` with Likes, Dislikes (mutually exclusive), **YouTube-style Comments Bottom Sheet** (comment likes, nested replies, author-only delete with confirmation modal), Share, and author-only post Delete.
 - **Real-Time Activity & Push Notifications (`Activity` Tab + Background):**
   - Merges `/global_notifications` and `/users/{uid}/notifications` in `NotificationFragment`.
   - Background/killed push notifications via `MyFirebaseMessagingService` (FCM topic `all_students` + device `fcmToken`).
@@ -55,25 +56,22 @@ It consists of **two connected applications** sharing a single **Firebase** back
 ## 4. Folder Structure & What Each File Does
 
 ### Android App (`app/src/main/java/com/example/collagealert/`)
-| File / Folder | Responsibility |
+| Package / File | Responsibility |
 |---|---|
 | `CollageAlertApplication.kt` | App entry point: initializes `FirebaseApp` and forces light mode (`MODE_NIGHT_NO`). |
-| `OnboardingActivity.kt` | Launcher activity: checks `onboarding_completed` flag & existing session before routing to Onboarding, Login, or Main. |
-| `LoginActivity.kt`, `SignUpActivity.kt`, `ForgotPasswordActivity.kt` | Host Compose auth screens (`ui/auth/`) and observe `AuthViewModel` state. |
-| `AuthViewModel.kt` | All authentication business logic: login, email verification check, signup, role fetch, password reset, name/password update, logout. |
-| `MainActivity.kt` | Main authenticated host: checks auth, updates FCM token, requests Android 13+ notification permission, listens for real-time notifications, handles deep-links, and hosts `MainTabScreen`. |
-| `AlertsFragment.kt` | Hosts `AlertsScreen`; syncs `/announcements` and `/users/{uid}/read_alerts` into Room via `MainViewModel`. |
-| `NewsFragment.kt` | Hosts `NewsScreen`; listens to `/news` and handles like, dislike, comment, share, and delete actions. |
-| `NotificationFragment.kt` | Hosts `NotificationsScreen`; merges `/global_notifications` + `/users/{uid}/notifications` and marks clicked notifications as read. |
-| `SettingsFragment.kt` | Hosts `SettingsScreen`; provides Edit Name, Change Password, and Logout confirmation dialogs. |
-| `AnnouncementDetailActivity.kt` | Hosts `NoticeDetailScreen` when a user taps an alert, notification, or deep-link. |
-| `MainViewModel.kt` & `MainViewModelFactory.kt` | Bridges `AlertRepository` + `ReminderRepository` to UI; transforms `AlertEntity` → `AlertData` via `MediatorLiveData` and syncs read status to Firebase. |
-| `AlertRepository.kt` | Single source of truth for alerts: enforces department filtering, soft-delete protection (`isDeleted`), and Room ↔ Firebase merge rules. |
-| `AppDatabase.kt`, `AlertDao.kt`, `AlertEntity.kt`, `AlertData.kt` | Room database definition, SQL queries, table entity, and UI domain model. |
-| `ReminderDao.kt`, `ReminderEntity.kt`, `ReminderRepository.kt`, `ReminderWorker.kt` | Local scheduled reminder storage and background `WorkManager` worker. |
-| `RealtimeAlert.kt`, `Comment.kt`, `AppNotification.kt`, `User.kt` | Firebase RTDB data transfer models (with default values for deserialization). |
-| `MyFirebaseMessagingService.kt` & `NotificationHelper.kt` | Handles incoming FCM push messages, token refresh, notification channels, and deep-link `PendingIntent`s. |
-| `ui/` & `ui/theme/` & `ui/components/` | All Jetpack Compose screens, `CollageAlertTheme` (`LexendFontFamily`, colors), and `FloatingPillBottomNav`. |
+| `data/model/` | `AlertData.kt`, `RealtimeAlert.kt`, `Comment.kt` (`Comment`, `CommentReply`), `AppNotification.kt`, `User.kt` (`department`, `isActive`). |
+| `data/local/` | Room SQLite layer: `AppDatabase.kt` (v5), `AlertDao.kt` (including `getAllAlertsByPriority`), `AlertEntity.kt`, `ReminderDao.kt`, `ReminderEntity.kt`. |
+| `data/repository/` | `AlertRepository.kt` (department filtering, soft-delete protection, Room ↔ Firebase merge) and `ReminderRepository.kt`. |
+| `viewmodel/` | `AuthViewModel.kt`, `MainViewModel.kt` (`MediatorLiveData` + priority sort toggle), `MainViewModelFactory.kt`. |
+| `notifications/` | `MyFirebaseMessagingService.kt` and `NotificationHelper.kt` (channels + deep-link `PendingIntent`). |
+| `worker/` | `ReminderWorker.kt` (`WorkManager` `CoroutineWorker` for 2-min pre-event & local reminders). |
+| `utils/` | DRY helpers: `DepartmentUtils.kt`, `DateTimeUtils.kt`, `FirebaseUserUtils.kt`. |
+| `ui/activities/` | `OnboardingActivity.kt`, `LoginActivity.kt`, `SignUpActivity.kt`, `ForgotPasswordActivity.kt`, `MainActivity.kt`, `AnnouncementDetailActivity.kt`. |
+| `ui/fragments/` | `AlertsFragment.kt`, `NewsFragment.kt`, `NotificationFragment.kt`, `SettingsFragment.kt`. |
+| `ui/screens/` | Compose screens: `AlertsScreen.kt`, `NewsScreen.kt`, `NotificationsScreen.kt`, `SettingsScreen.kt`, `NoticeDetailScreen.kt`, `OnboardingScreen.kt`, `MainTabScreen.kt`. |
+| `ui/auth/` | `LoginScreen.kt`, `SignUpScreen.kt` (with Department dropdown), `ForgotPasswordScreen.kt`, `AuthInputFields.kt`. |
+| `ui/components/` | Shared Compose UI: `FloatingPillBottomNav.kt`, `CommonComponents.kt` (`PrimaryPillButton`, `EmptyStateCard`, `ScreenHeaderRow`, `ConfirmActionDialog`). |
+| `ui/utils/` & `ui/theme/` | `AlertUiUtils.kt` (`getAlertCategoryStyle`) and `Theme.kt` (`LexendFontFamily`, colors, typography). |
 
 ### Resources (`app/src/main/res/`) & Config
 - `app/google-services.json`: Firebase project config including `firebase_url` (`https://collegeallertapp-default-rtdb.firebaseio.com`).
@@ -85,6 +83,6 @@ It consists of **two connected applications** sharing a single **Firebase** back
 - `app/login/page.tsx`, `app/dashboard/page.tsx`: Admin login and overview.
 - `app/dashboard/announcements/page.tsx`: Create/delete targeted campus announcements.
 - `app/dashboard/news/page.tsx`: Publish/moderate campus news posts.
-- `app/dashboard/users/page.tsx`: View/manage registered users.
+- `app/dashboard/users/page.tsx`: View, activate/deactivate, and delete student accounts (`ConfirmModal.tsx`).
 - `hooks/useAnnouncements.ts`, `hooks/useNews.ts`, `hooks/useUsers.ts`: React hooks reading/writing the shared Firebase RTDB nodes.
-- `components/AdminGuard.tsx`: Protects dashboard routes so only authenticated admins can access them.
+- `components/AdminGuard.tsx` & `components/ConfirmModal.tsx`: Route protection and reusable confirmation dialog.

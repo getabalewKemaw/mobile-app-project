@@ -209,6 +209,7 @@ class MainActivity : FragmentActivity() {
                         "Your account has been deactivated by an administrator.",
                         Toast.LENGTH_LONG
                     ).show()
+          
                     auth.signOut()
                     navigateToLogin()
                 }

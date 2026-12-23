@@ -7,9 +7,9 @@ This document explains the **exact business rules** and **data flows** across th
 ## Flow 1: Authentication, Email Verification & Session Gate
 
 ### Business Rules
-1. **First-run gate:** First-time users see the 4-step Onboarding (`OnboardingActivity`). Completion is stored in `SharedPreferences("Settings")` (`onboarding_completed`).
-2. **Mandatory Email Verification:** A user **cannot** enter `MainActivity` just by creating an account. `AuthViewModel.login()` and `checkExistingSession()` both check `firebaseUser.isEmailVerified`. Unverified users are blocked with `_needsEmailVerification = true` and can tap `resendVerificationEmail()`.
-3. **Default Student Role:** Every mobile sign-up (`AuthViewModel.signUp()`) writes a `User` record to `/users/{uid}` with `role = "student"`—preventing privilege escalation from the mobile client.
+1. **First-run gate:** First-time users see the 4-step Onboarding (`OnboardingActivity`). Completion is stored in `SharedPreferences("Settings")` (`onboarding_completed`) and preserved across logouts so returning users go straight to `LoginActivity`.
+2. **Mandatory Email Verification & Active Account Check:** A user **cannot** enter `MainActivity` if `!firebaseUser.isEmailVerified` or if `/users/{uid}/isActive == false` (checked in `AuthViewModel.verifyActiveAndFetchRole()`, plus a live `startAccountActiveListener()` in `MainActivity` that signs out deactivated users immediately).
+3. **Department Selection & Student Role:** `SignUpScreen` provides a Department dropdown (`Software Engineering`, `Computer Science`, `Information Technology`, `Data Science`, `Other` mapped to `"ALL"`), and `AuthViewModel.signUp()` writes `User(..., role = "student", department = resolvedDept, isActive = true)` to `/users/{uid}`.
 4. **Specific Error Mapping:** `FirebaseAuthException.errorCode` is mapped to user-friendly messages (e.g., `ERROR_TOO_MANY_REQUESTS`, `ERROR_USER_DISABLED`, `ERROR_INVALID_CREDENTIAL`).
 
 ```mermaid
@@ -31,10 +31,14 @@ This is the **core business logic** of the app: how an announcement created on t
 ### Business Rules
 1. **Web Admin Dual-Write (`useAnnouncements.ts` → `createAnnouncement`):**
    - When an admin publishes an announcement on the Web Dashboard, `createAnnouncement()` writes to **both** `/announcements/{noticeId}` (for the `Alerts` feed) **and** `/global_notifications/{id}` with `relatedId: noticeId` (for real-time `Activity` & foreground notifications).
-2. **Department Targeting (`AlertRepository.saveAnnouncementFromCloud`):**
-   - Each announcement has `targetDepartment` (e.g., `"ALL"`, `"Software Engineering"`).
-   - A notice is saved to local Room **only if**:
+2. **Department Targeting (`DepartmentUtils.matchesDepartment`):**
+   - Used by both `AlertRepository.saveAnnouncementFromCloud()` and `AlertsFragment.scheduleEventReminderIfNeeded()`.
+   - A notice is saved/scheduled **only if**:
      `dept == "ALL"` **OR** `userDepartment == "ALL"` **OR** `dept.equals(userDepartment, ignoreCase = true)`.
+3. **Priority-Aware SQL Sorting (`AlertDao.getAllAlertsByPriority`):**
+   - `MainViewModel` uses a `MediatorLiveData` switching between `getAllAlertsByPriority()` (`URGENT` → `HIGH` → `MEDIUM` → `NORMAL` → `LOW`, then newest) and `getAllAlerts()` (`timestamp DESC`).
+4. **2-Minute Pre-Event Reminders (`AlertsFragment` + `ReminderWorker`):**
+   - When an announcement includes `eventTime` (published via Web Admin's optional date-time picker), `AlertsFragment.scheduleEventReminderIfNeeded()` enqueues a unique `WorkManager` `OneTimeWorkRequest` (`"alert_reminder_${notice.id}"`) delayed to `eventTime - 120_000L` (2 minutes before start).
 2. **Soft-Delete Protection (`isDeleted`):**
    - If a student deletes an announcement locally (`AlertDao.softDelete(id)` sets `isDeleted = 1`), it is **hidden** from `getAllAlerts()` (`WHERE isDeleted = 0`).
    - When Firebase syncs again, `saveAnnouncementFromCloud()` checks `if (existing != null && existing.isDeleted) return`—so a deleted alert does **not** reappear!
@@ -91,7 +95,9 @@ Why does the app have **three** notification mechanisms? Because Android apps ex
    - `handleLike()`: Toggles `/news/{id}/likes/{uid}`. If adding a like, it automatically **removes** `/news/{id}/dislikes/{uid}`.
    - `handleDislike()`: Toggles `/news/{id}/dislikes/{uid}`. If adding a dislike, it automatically **removes** `/news/{id}/likes/{uid}`.
 3. **Author-Only Deletion:** `NewsScreen` only renders the Delete icon when `news.createdBy == currentUserId`, and `NewsFragment` confirms with an `AlertDialog` before removing `/news/{id}`.
-4. **Comments & Sharing:** Comments are stored as a nested map `/news/{id}/comments/{commentId}` using the `Comment` data class; sharing launches Android's `Intent.ACTION_SEND` chooser.
+4. **YouTube-Style Comments, Likes, Replies & Author-Only Delete:**
+   - `NewsScreen` opens a Compose `ModalBottomSheet` (`CommentsBottomSheet`) supporting comment likes (`/news/{id}/comments/{commentId}/likes/{uid}`), nested replies (`/news/{id}/comments/{commentId}/replies/{replyId}`), and author-only delete (`comment.userId == currentUserId`) guarded by `ConfirmActionDialog`.
+   - Sharing launches Android's `Intent.ACTION_SEND` chooser.
 
 ---
 
