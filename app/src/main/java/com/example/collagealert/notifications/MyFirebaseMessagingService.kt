@@ -1,14 +1,7 @@
-﻿package com.example.collagealert.notifications
+package com.example.collagealert.notifications
 
-import com.example.collagealert.R
-import com.example.collagealert.data.model.*
-import com.example.collagealert.data.local.*
-import com.example.collagealert.data.repository.*
-import com.example.collagealert.viewmodel.*
-import com.example.collagealert.notifications.*
-import com.example.collagealert.worker.*
-import com.example.collagealert.ui.fragments.*
-import com.example.collagealert.ui.activities.*
+import android.content.Context
+import com.example.collagealert.utils.DepartmentUtils
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.messaging.FirebaseMessagingService
@@ -18,15 +11,23 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(remoteMessage: RemoteMessage) {
         super.onMessageReceived(remoteMessage)
-        val title = remoteMessage.notification?.title 
-            ?: remoteMessage.data["title"] 
+
+        val targetDepartment = remoteMessage.data["targetDepartment"] ?: "ALL"
+        val prefs = getSharedPreferences("Settings", Context.MODE_PRIVATE)
+        val userDepartment = prefs.getString("user_department", "ALL") ?: "ALL"
+        if (!DepartmentUtils.matchesDepartment(targetDepartment, userDepartment)) {
+            return
+        }
+
+        val title = remoteMessage.notification?.title
+            ?: remoteMessage.data["title"]
             ?: "New Alert"
-        val message = remoteMessage.notification?.body 
-            ?: remoteMessage.data["message"] 
+        val message = remoteMessage.notification?.body
+            ?: remoteMessage.data["message"]
             ?: ""
-        val announcementId = remoteMessage.data["announcementId"] 
-            ?: remoteMessage.data["relatedId"] 
-            ?: remoteMessage.data["id"] 
+        val announcementId = remoteMessage.data["announcementId"]
+            ?: remoteMessage.data["relatedId"]
+            ?: remoteMessage.data["id"]
             ?: ""
         val type = remoteMessage.data["type"] ?: "GENERAL"
         val isUrgent = type.equals("URGENT", ignoreCase = true)

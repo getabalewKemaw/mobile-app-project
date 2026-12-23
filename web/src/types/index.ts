@@ -57,4 +57,5 @@ export interface AppNotification {
   timestamp: number;
   isRead: boolean;
   relatedId: string;
+  targetDepartment?: string;
 }

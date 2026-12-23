@@ -1,4 +1,4 @@
-﻿package com.example.collagealert.ui.activities
+package com.example.collagealert.ui.activities
 
 import com.example.collagealert.R
 import com.example.collagealert.data.model.*
@@ -27,6 +27,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import com.example.collagealert.ui.screens.MainTabScreen
 import com.example.collagealert.ui.screens.SettingsScreen
+import com.example.collagealert.utils.DepartmentUtils
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.*
 import com.google.firebase.messaging.FirebaseMessaging
@@ -39,6 +40,7 @@ class MainActivity : FragmentActivity() {
     private var userNotifListener: ChildEventListener? = null
     private var globalNotifListener: ChildEventListener? = null
     private var userActiveListener: ValueEventListener? = null
+    private var userDepartment: String = "ALL"
 
     private val requestPermissionLauncher: ActivityResultLauncher<String> =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
@@ -138,14 +140,30 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun updateFCMToken() {
+        val uid = auth.currentUser?.uid
         FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
             if (task.isSuccessful) {
-                auth.currentUser?.uid?.let { uid ->
-                    database.child("users").child(uid).child("fcmToken").setValue(task.result)
+                uid?.let {
+                    database.child("users").child(it).child("fcmToken").setValue(task.result)
                 }
             }
         }
         FirebaseMessaging.getInstance().subscribeToTopic("all_students")
+
+        if (uid != null) {
+            val prefs = getSharedPreferences("Settings", MODE_PRIVATE)
+            userDepartment = prefs.getString("user_department", "ALL") ?: "ALL"
+            database.child("users").child(uid).child("department").get()
+                .addOnSuccessListener { snapshot ->
+                    val dept = snapshot.getValue(String::class.java)?.ifBlank { "ALL" } ?: "ALL"
+                    userDepartment = dept
+                    prefs.edit().putString("user_department", dept).apply()
+                    if (!dept.equals("ALL", ignoreCase = true)) {
+                        val topic = "dept_" + dept.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
+                        FirebaseMessaging.getInstance().subscribeToTopic(topic)
+                    }
+                }
+        }
     }
 
     private fun startNotificationListener() {
@@ -178,7 +196,9 @@ class MainActivity : FragmentActivity() {
         globalNotifListener = object : ChildEventListener {
             override fun onChildAdded(snapshot: DataSnapshot, previousChildName: String?) {
                 val notif = snapshot.getValue(AppNotification::class.java)
-                if (notif != null && notif.timestamp > startTime) {
+                if (notif != null && notif.timestamp > startTime &&
+                    DepartmentUtils.matchesDepartment(notif.targetDepartment, userDepartment)
+                ) {
                     val isUrgent = notif.type.equals("URGENT", ignoreCase = true)
                     NotificationHelper.showLocalNotification(
                         context = this@MainActivity,

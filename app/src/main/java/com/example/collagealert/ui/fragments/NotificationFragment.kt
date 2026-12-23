@@ -1,4 +1,4 @@
-﻿package com.example.collagealert.ui.fragments
+package com.example.collagealert.ui.fragments
 
 import com.example.collagealert.R
 import com.example.collagealert.data.model.*
@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
 import com.example.collagealert.ui.screens.NotificationsScreen
+import com.example.collagealert.utils.DepartmentUtils
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.*
 
@@ -30,6 +31,7 @@ class NotificationFragment : Fragment() {
     private val userNotifMap = mutableMapOf<String, AppNotification>()
     private val globalNotifMap = mutableMapOf<String, AppNotification>()
     private val notificationsList = mutableStateListOf<AppNotification>()
+    private var userDepartment: String = "ALL"
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -42,6 +44,7 @@ class NotificationFragment : Fragment() {
 
         fetchGlobalNotifications()
         if (uid != null) {
+            fetchUserDepartment(uid)
             fetchUserNotifications(uid)
         }
 
@@ -90,6 +93,17 @@ class NotificationFragment : Fragment() {
         globalRef.addValueEventListener(globalNotifListener!!)
     }
 
+    private fun fetchUserDepartment(uid: String) {
+        database.child("users").child(uid).child("department").get()
+            .addOnSuccessListener { snapshot ->
+                val dept = snapshot.getValue(String::class.java)
+                if (!dept.isNullOrBlank()) {
+                    userDepartment = dept
+                    rebuildNotificationsList()
+                }
+            }
+    }
+
     private fun fetchUserNotifications(uid: String) {
         val notifRef = database.child("users").child(uid).child("notifications")
         userNotifListener = object : ValueEventListener {
@@ -114,7 +128,10 @@ class NotificationFragment : Fragment() {
     }
 
     private fun rebuildNotificationsList() {
-        val merged = LinkedHashMap<String, AppNotification>(globalNotifMap)
+        val merged = LinkedHashMap<String, AppNotification>()
+        globalNotifMap.values
+            .filter { DepartmentUtils.matchesDepartment(it.targetDepartment, userDepartment) }
+            .forEach { merged[it.id] = it }
         merged.putAll(userNotifMap)
         notificationsList.clear()
         notificationsList.addAll(merged.values.sortedByDescending { it.timestamp })

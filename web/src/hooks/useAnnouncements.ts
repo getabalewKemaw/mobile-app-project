@@ -73,7 +73,7 @@ export function useAnnouncements() {
 
       await set(newRef, alertPayload);
 
-      // Trigger global broadcast record
+      // Trigger global broadcast record with targetDepartment
       const globalNotifRef = push(ref(database, "global_notifications"));
       await set(globalNotifRef, {
         id: globalNotifRef.key,
@@ -82,7 +82,8 @@ export function useAnnouncements() {
         message: input.message.trim(),
         timestamp: Date.now(),
         isRead: false,
-        relatedId: noticeId
+        relatedId: noticeId,
+        targetDepartment: input.targetDepartment || "ALL"
       });
 
       return noticeId;
